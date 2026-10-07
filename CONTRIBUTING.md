@@ -83,7 +83,7 @@ git push origin feature/FN-08-manual-subscription
 - **같은 파트(프론트엔드(FE, Android)) 팀원 1명 승인** 후 merge 합니다. 승인 없이 merge 하지 않습니다.
 - PR 하나에는 기능 하나(FN 하나)를 담는 것을 원칙으로 합니다.
 - 리뷰 코멘트는 반영하거나 답글로 이유를 남긴 뒤 해결 처리합니다.
-- `closes #이슈번호`는 PR이 **저장소 기본 브랜치**에 merge 될 때 이슈를 자동으로 닫습니다. 기본 브랜치가 `main`이면 `develop` PR merge 후에도 이슈가 열려 있으니 직접 닫아 주세요.
+- 기본 브랜치가 `develop`이므로, PR 본문에 `closes #이슈번호`를 쓰면 `develop`에 merge 될 때 이슈가 자동으로 닫힙니다.
 
 ## 5. 기타
 

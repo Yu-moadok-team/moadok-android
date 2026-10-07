@@ -40,7 +40,7 @@ Gmail 결제 영수증 메일을 **기기 안에서** 파싱해 구독을 자동
 | 백그라운드 작업 | WorkManager (결제 알림) |
 | 외부 연동 | Google 로그인(OAuth 2.0), Gmail API(읽기 전용) |
 | 빌드 | Gradle (Kotlin DSL), Version Catalog(`gradle/libs.versions.toml`) |
-| 서버 | [moadok-team/server](https://github.com/moadok-team/server) (Java 21, Spring Boot, MySQL) |
+| 서버 | [Yu-moadok-team/moadok-server](https://github.com/Yu-moadok-team/moadok-server) (Java 21, Spring Boot, MySQL) |
 
 ## 개발 환경
 
@@ -63,7 +63,7 @@ Gmail 결제 영수증 메일을 **기기 안에서** 파싱해 구독을 자동
 ## 로컬 실행 방법 (Windows)
 
 1. **Android Studio → Clone Repository** (시작 화면의 *Clone Repository*, 또는 *File → New → Project from Version Control*)
-   URL에 `https://github.com/moadok-team/android.git`을 넣고 Clone 합니다.
+   URL에 `https://github.com/Yu-moadok-team/moadok-android`을 넣고 Clone 합니다.
 2. **develop 브랜치 확인**: 오른쪽 아래(또는 상단)의 브랜치 이름을 눌러 `develop`인지 확인합니다.
    `main`이면 *Remote Branches → origin/develop → Checkout* 으로 바꿉니다.
 3. **Gradle Sync**: 프로젝트를 열면 자동으로 시작됩니다. 안 되면 툴바의 코끼리 아이콘(*Sync Project with Gradle Files*)을 누릅니다.
@@ -110,7 +110,7 @@ Google OAuth 클라이언트 ID, 서버 주소 등 키·비밀 값은 **커밋�
 
 ## 관련 문서
 
-- **API 공통 규칙**: [API_CONVENTIONS.md](https://github.com/moadok-team/server/blob/develop/docs/API_CONVENTIONS.md) — URL·JSON·날짜·금액·null 규칙, 에러 응답 형식
+- **API 공통 규칙**: [API_CONVENTIONS.md](https://github.com/Yu-moadok-team/moadok-server/blob/develop/docs/API_CONVENTIONS.md) — URL·JSON·날짜·금액·null 규칙, 에러 응답 형식
 - 기능명세서 `모아독_기능명세서_v0_4.xlsx`, 유스케이스·화면명세서 `모아독_유스케이스_기능_화면명세서_v0_3.docx`
 - 기능 ID(`FN-xx`)·화면 ID(`SCR-xx`)·결정 사항(`D-xx`)은 위 명세서 기준입니다.
 
