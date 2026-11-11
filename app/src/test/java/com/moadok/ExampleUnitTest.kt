@@ -1,4 +1,4 @@
-package com.moadok.app
+package com.moadok
 
 import org.junit.Test
 

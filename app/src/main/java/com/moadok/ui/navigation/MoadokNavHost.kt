@@ -1,0 +1,152 @@
+package com.moadok.ui.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.moadok.di.AppContainer
+import com.moadok.ui.home.HomeScreen
+import com.moadok.ui.login.LoginScreen
+import com.moadok.ui.mypage.MyPageScreen
+import com.moadok.ui.signup.SignUpScreen
+import com.moadok.ui.subscription.detail.SubscriptionDetailScreen
+import com.moadok.ui.subscription.form.SubscriptionFormScreen
+import com.moadok.ui.subscription.list.SubscriptionListScreen
+
+private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
+
+// 파티 탭(SCR-05)은 5주차(FN-16~19) 구현 범위라 2주차 빌드에는 포함하지 않음
+private val bottomTabs = listOf(
+    BottomTab(Routes.HOME, "홈", Icons.Filled.Home),
+    BottomTab(Routes.SUBSCRIPTION_LIST, "구독", Icons.Filled.List),
+    BottomTab(Routes.MY_PAGE, "마이", Icons.Filled.Person)
+)
+
+@Composable
+fun MoadokNavHost(appContainer: AppContainer, isLoggedIn: Boolean) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = bottomTabs.any { it.route == currentRoute }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    bottomTabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentRoute == tab.route,
+                            onClick = {
+                                navController.navigate(tab.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) }
+                        )
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = if (isLoggedIn) Routes.HOME else Routes.LOGIN,
+            modifier = Modifier.padding(padding)
+        ) {
+            composable(Routes.LOGIN) {
+                LoginScreen(
+                    appContainer = appContainer,
+                    onLoginSuccess = {
+                        navController.navigate(Routes.HOME) { popUpTo(0) }
+                    },
+                    onNavigateToSignUp = { navController.navigate(Routes.SIGN_UP) }
+                )
+            }
+            composable(Routes.SIGN_UP) {
+                SignUpScreen(
+                    appContainer = appContainer,
+                    onBack = { navController.popBackStack() },
+                    onSignUpSuccess = {
+                        // SCR-02(권한설정)는 3주차 범위라, 2주차 빌드는 가입 성공 시 홈으로 바로 이동
+                        navController.navigate(Routes.HOME) { popUpTo(0) }
+                    }
+                )
+            }
+            composable(Routes.HOME) {
+                HomeScreen(
+                    appContainer = appContainer,
+                    onSeeAllClick = { navController.navigate(Routes.SUBSCRIPTION_LIST) },
+                    onItemClick = { id -> navController.navigate(Routes.subscriptionDetail(id)) }
+                )
+            }
+            composable(Routes.SUBSCRIPTION_LIST) {
+                SubscriptionListScreen(
+                    appContainer = appContainer,
+                    onItemClick = { id -> navController.navigate(Routes.subscriptionDetail(id)) },
+                    onAddClick = { navController.navigate(Routes.SUBSCRIPTION_ADD) }
+                )
+            }
+            composable(Routes.SUBSCRIPTION_ADD) {
+                SubscriptionFormScreen(
+                    appContainer = appContainer,
+                    subscriptionId = null,
+                    onBack = { navController.popBackStack() },
+                    onSaved = {
+                        navController.navigate(Routes.SUBSCRIPTION_LIST) {
+                            popUpTo(Routes.SUBSCRIPTION_LIST) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(
+                route = Routes.SUBSCRIPTION_EDIT,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id")
+                SubscriptionFormScreen(
+                    appContainer = appContainer,
+                    subscriptionId = id,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = Routes.SUBSCRIPTION_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id") ?: return@composable
+                SubscriptionDetailScreen(
+                    appContainer = appContainer,
+                    subscriptionId = id,
+                    onBack = { navController.popBackStack() },
+                    onEditClick = { navController.navigate(Routes.subscriptionEdit(id)) },
+                    onDeleted = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.MY_PAGE) {
+                MyPageScreen(
+                    appContainer = appContainer,
+                    onLoggedOut = {
+                        navController.navigate(Routes.LOGIN) { popUpTo(0) }
+                    }
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,255 @@
+package com.moadok.ui.subscription.form
+
+import android.app.DatePickerDialog
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.moadok.data.model.PaymentCycle
+import com.moadok.data.model.SubscriptionCategory
+import com.moadok.di.AppContainer
+import com.moadok.ui.common.ViewModelFactory
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubscriptionFormScreen(
+    appContainer: AppContainer,
+    subscriptionId: String?,
+    onBack: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val viewModel: SubscriptionFormViewModel = viewModel(
+        factory = ViewModelFactory { SubscriptionFormViewModel(subscriptionId, appContainer.subscriptionRepository) }
+    )
+    val state by viewModel.uiState.collectAsState()
+    val formatter = remember { DateTimeFormatter.ofPattern("yyyy.M.d") }
+
+    LaunchedEffect(state.saved) {
+        if (state.saved) onSaved()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (state.isEditMode) "구독 수정" else "구독 추가") },
+                navigationIcon = {
+                    IconButton(onClick = { viewModel.onBackPressed(onBack) }) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "뒤로가기")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
+        ) {
+            OutlinedTextField(
+                value = state.serviceName,
+                onValueChange = viewModel::onServiceNameChange,
+                label = { Text("서비스명 *") },
+                supportingText = {
+                    Text("${state.serviceName.length}/$SERVICE_NAME_MAX", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = state.amountText,
+                    onValueChange = viewModel::onAmountChange,
+                    label = { Text("금액 (${state.currencyCode}) *") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = state.amountError != null,
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            state.amountError?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(12.dp))
+
+            Text("결제 주기", style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(4.dp))
+            SingleChoiceRow(
+                options = PaymentCycle.entries.toList(),
+                selected = state.cycle,
+                label = { it.label },
+                onSelect = viewModel::onCycleChange
+            )
+            Spacer(Modifier.height(16.dp))
+
+            DatePickerField(
+                label = "다음 결제일 *",
+                date = state.nextPaymentDate,
+                error = state.nextPaymentDateError,
+                formatter = formatter,
+                onDateSelected = viewModel::onNextPaymentDateChange
+            )
+            Spacer(Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = state.paymentMethod,
+                onValueChange = viewModel::onPaymentMethodChange,
+                label = { Text("결제 수단") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+
+            DatePickerField(
+                label = "시작일",
+                date = state.startDate,
+                error = null,
+                formatter = formatter,
+                maxDate = LocalDate.now(),
+                onDateSelected = viewModel::onStartDateChange
+            )
+            Spacer(Modifier.height(16.dp))
+
+            Text("카테고리", style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(4.dp))
+            CategoryDropdown(selected = state.category, onSelect = viewModel::onCategoryChange)
+            Spacer(Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = state.memo,
+                onValueChange = viewModel::onMemoChange,
+                label = { Text("메모") },
+                supportingText = {
+                    Text("${state.memo.length}/$MEMO_MAX", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+                },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = viewModel::onSaveClick,
+                enabled = state.isSaveEnabled,
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(if (state.isEditMode) "저장" else "추가")
+                }
+            }
+        }
+    }
+
+    if (state.showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissDiscardDialog,
+            title = { Text("작성 중인 내용이 사라져요") },
+            text = { Text("그래도 이 화면에서 나갈까요?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.dismissDiscardDialog()
+                    onBack()
+                }) { Text("나가기") }
+            },
+            dismissButton = { TextButton(onClick = viewModel::dismissDiscardDialog) { Text("계속 작성") } }
+        )
+    }
+}
+
+@Composable
+private fun <T> SingleChoiceRow(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                label = { Text(label(option)) }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryDropdown(selected: SubscriptionCategory, onSelect: (SubscriptionCategory) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = selected.label,
+            onValueChange = {},
+            readOnly = true,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor().fillMaxWidth()
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            SubscriptionCategory.entries.forEach { category ->
+                DropdownMenuItem(
+                    text = { Text(category.label) },
+                    onClick = {
+                        onSelect(category)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DatePickerField(
+    label: String,
+    date: LocalDate?,
+    error: String?,
+    formatter: DateTimeFormatter,
+    maxDate: LocalDate? = null,
+    onDateSelected: (LocalDate) -> Unit
+) {
+    val context = LocalContext.current
+    val base = date ?: LocalDate.now()
+
+    OutlinedTextField(
+        value = date?.format(formatter) ?: "",
+        onValueChange = {},
+        readOnly = true,
+        label = { Text(label) },
+        placeholder = { Text("날짜를 선택해 주세요") },
+        isError = error != null,
+        supportingText = { error?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+        trailingIcon = {
+            TextButton(onClick = {
+                DatePickerDialog(
+                    context,
+                    { _, year, month, dayOfMonth -> onDateSelected(LocalDate.of(year, month + 1, dayOfMonth)) },
+                    base.year, base.monthValue - 1, base.dayOfMonth
+                ).apply {
+                    maxDate?.let { datePicker.maxDate = it.toEpochMillisCompat() }
+                }.show()
+            }) { Text("선택") }
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+private fun LocalDate.toEpochMillisCompat(): Long =
+    this.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()

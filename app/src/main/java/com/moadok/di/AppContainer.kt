@@ -1,0 +1,23 @@
+package com.moadok.di
+
+import android.content.Context
+import com.moadok.data.repository.AuthRepository
+import com.moadok.data.repository.SubscriptionRepository
+import com.moadok.data.repository.mock.MockAuthRepository
+import com.moadok.data.repository.mock.MockSubscriptionRepository
+import com.moadok.data.session.SessionManager
+
+/**
+ * 간단한 수동 DI 컨테이너.
+ *
+ * BE API 연동 시 교체 지점은 여기 두 줄뿐입니다.
+ *   authRepository = RemoteAuthRepository(apiService, sessionManager)
+ *   subscriptionRepository = RemoteSubscriptionRepository(apiService)
+ * 인터페이스 계약(AuthRepository/SubscriptionRepository)이 같으므로
+ * ViewModel/화면 코드는 전혀 손댈 필요가 없습니다.
+ */
+class AppContainer(context: Context) {
+    val sessionManager = SessionManager(context.applicationContext)
+    val authRepository: AuthRepository = MockAuthRepository(sessionManager)
+    val subscriptionRepository: SubscriptionRepository = MockSubscriptionRepository()
+}

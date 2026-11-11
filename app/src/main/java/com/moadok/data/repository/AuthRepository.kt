@@ -1,0 +1,24 @@
+package com.moadok.data.repository
+
+import com.moadok.data.model.User
+
+sealed class AuthResult {
+    data class Success(val user: User) : AuthResult()
+    data class Failure(val message: String) : AuthResult()
+}
+
+/**
+ * FE1 2주차 범위: FN-01(이메일 가입/로그인), FN-02(구글 로그인), FN-03(로그인 유지/로그아웃)
+ *
+ * 지금은 MockAuthRepository 가 메모리 내 데이터로 동작합니다.
+ * BE API 가 준비되면 이 인터페이스를 그대로 구현하는 RemoteAuthRepository(Retrofit)
+ * 를 만들어 AppContainer 에서 교체하기만 하면 됩니다. ViewModel/화면 코드는 변경할 필요가 없습니다.
+ */
+interface AuthRepository {
+    suspend fun signUpWithEmail(email: String, password: String, name: String): AuthResult
+    suspend fun signInWithEmail(email: String, password: String): AuthResult
+    suspend fun signInWithGoogle(): AuthResult
+    suspend fun tryAutoLogin(): AuthResult
+    suspend fun logout()
+    fun currentUser(): User?
+}

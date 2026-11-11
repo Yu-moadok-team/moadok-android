@@ -1,0 +1,15 @@
+package com.moadok.ui.navigation
+
+object Routes {
+    const val LOGIN = "login"                                     // SCR-01
+    const val SIGN_UP = "sign_up"                                 // SCR-09
+    const val HOME = "home"                                       // SCR-03 (2주차: 다가오는 결제만)
+    const val SUBSCRIPTION_LIST = "subscription_list"             // SCR-04
+    const val SUBSCRIPTION_DETAIL = "subscription_detail/{id}"    // SCR-06
+    const val SUBSCRIPTION_ADD = "subscription_form"              // SCR-07 (추가)
+    const val SUBSCRIPTION_EDIT = "subscription_form/{id}"        // SCR-07 (수정)
+    const val MY_PAGE = "my_page"                                 // SCR-08 (2주차: 로그아웃만)
+
+    fun subscriptionDetail(id: String) = "subscription_detail/$id"
+    fun subscriptionEdit(id: String) = "subscription_form/$id"
+}
