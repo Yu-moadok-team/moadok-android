@@ -3,50 +3,43 @@ package com.moadok.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.moadok.data.model.Subscription
-import com.moadok.data.model.SubscriptionStatus
 import com.moadok.data.repository.AuthRepository
 import com.moadok.data.repository.SubscriptionRepository
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import com.moadok.domain.CategoryMetric
+import com.moadok.domain.PaymentCalculator
+import com.moadok.domain.SpendingSummary
+import kotlinx.coroutines.flow.*
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
-data class UpcomingPayment(
-    val subscription: Subscription,
-    val isImminent: Boolean // 3일 이내 "임박"
-)
-
+data class UpcomingPayment(val subscription: Subscription, val isImminent: Boolean)
 data class HomeUiState(
-    val userName: String,
-    val upcomingPayments: List<UpcomingPayment>
-    // 총 지출·순수 지출·카테고리 도넛은 FN-12/19 (4·5주차)에서 연결 예정
+    val userName: String = "회원",
+    val upcomingPayments: List<UpcomingPayment> = emptyList(),
+    val month: YearMonth = YearMonth.now(),
+    val currency: String = "KRW",
+    val currencies: List<String> = listOf("KRW"),
+    val metric: CategoryMetric = CategoryMetric.AMOUNT,
+    val summary: SpendingSummary = PaymentCalculator.summary(emptyList(), YearMonth.now(), "KRW")
 )
-
-class HomeViewModel(
-    private val authRepository: AuthRepository,
-    subscriptionRepository: SubscriptionRepository
-) : ViewModel() {
-
-    val uiState: StateFlow<HomeUiState> = subscriptionRepository.subscriptions
-        .map { list -> buildState(list) }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = buildState(emptyList())
-        )
-
-    private fun buildState(subscriptions: List<Subscription>): HomeUiState {
+class HomeViewModel(private val authRepository: AuthRepository, repository: SubscriptionRepository) : ViewModel() {
+    private val month = MutableStateFlow(YearMonth.now())
+    private val currency = MutableStateFlow("KRW")
+    private val metric = MutableStateFlow(CategoryMetric.AMOUNT)
+    val uiState: StateFlow<HomeUiState> = combine(repository.subscriptions, month, currency, metric) { list, selectedMonth, requestedCurrency, selectedMetric ->
+        val currencies = list.map { it.currencyCode }.distinct().sorted().ifEmpty { listOf("KRW") }
+        val selectedCurrency = requestedCurrency.takeIf { it in currencies } ?: currencies.first()
         val today = LocalDate.now()
-        val upcoming = subscriptions
-            .filter { it.status == SubscriptionStatus.ACTIVE && !it.nextPaymentDate.isBefore(today) }
-            .sortedBy { it.nextPaymentDate }
-            .take(3) // 홈에는 최대 3개 (FN-10)
-            .map { sub ->
-                val daysLeft = ChronoUnit.DAYS.between(today, sub.nextPaymentDate)
-                UpcomingPayment(sub, isImminent = daysLeft in 0..3)
+        val upcoming = list.mapNotNull { PaymentCalculator.nextOccurrence(it, today) }
+            .sortedBy { it.date }.map {
+                UpcomingPayment(it.subscription.copy(nextPaymentDate = it.date), ChronoUnit.DAYS.between(today, it.date) in 0..3)
             }
-        return HomeUiState(userName = authRepository.currentUser()?.name ?: "회원", upcomingPayments = upcoming)
-    }
+        HomeUiState(authRepository.currentUser()?.name ?: "회원", upcoming, selectedMonth, selectedCurrency,
+            currencies, selectedMetric, PaymentCalculator.summary(list, selectedMonth, selectedCurrency))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    fun moveMonth(offset: Long) { month.value = month.value.plusMonths(offset) }
+    fun selectCurrency(value: String) { currency.value = value }
+    fun selectMetric(value: CategoryMetric) { metric.value = value }
 }
