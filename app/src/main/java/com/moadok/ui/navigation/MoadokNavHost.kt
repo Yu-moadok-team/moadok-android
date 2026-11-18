@@ -1,16 +1,20 @@
 package com.moadok.ui.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,14 +29,16 @@ import com.moadok.ui.signup.SignUpScreen
 import com.moadok.ui.subscription.detail.SubscriptionDetailScreen
 import com.moadok.ui.subscription.form.SubscriptionFormScreen
 import com.moadok.ui.subscription.list.SubscriptionListScreen
+import com.moadok.ui.theme.MoadokColors
 
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
 // 파티 탭(SCR-05)은 5주차(FN-16~19) 구현 범위라 2주차 빌드에는 포함하지 않음
+// 목업 순서는 홈 / 구독 / 파티 / 마이 이므로, 파티 화면이 생기면 구독과 마이 사이에 추가하세요.
 private val bottomTabs = listOf(
-    BottomTab(Routes.HOME, "홈", Icons.Filled.Home),
-    BottomTab(Routes.SUBSCRIPTION_LIST, "구독", Icons.Filled.List),
-    BottomTab(Routes.MY_PAGE, "마이", Icons.Filled.Person)
+    BottomTab(Routes.HOME, "홈", Icons.Outlined.Home),
+    BottomTab(Routes.SUBSCRIPTION_LIST, "구독", Icons.Outlined.CreditCard),
+    BottomTab(Routes.MY_PAGE, "마이", Icons.Outlined.Person)
 )
 
 @Composable
@@ -43,22 +49,42 @@ fun MoadokNavHost(appContainer: AppContainer, isLoggedIn: Boolean) {
     val showBottomBar = bottomTabs.any { it.route == currentRoute }
 
     Scaffold(
+        containerColor = Color.White,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    bottomTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
-                        )
+                Column {
+                    HorizontalDivider(color = MoadokColors.Border)
+                    NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                        bottomTabs.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    if (currentRoute != tab.route) {
+                                        navController.navigate(tab.route) {
+                                            popUpTo(Routes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    }
+                                },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = {
+                                    Text(
+                                        tab.label,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MoadokColors.Brand,
+                                    selectedTextColor = MoadokColors.Brand,
+                                    indicatorColor = MoadokColors.BrandSoft,
+                                    unselectedIconColor = MoadokColors.TextSecondary,
+                                    unselectedTextColor = MoadokColors.TextSecondary
+                                )
+                            )
+                        }
                     }
                 }
             }
