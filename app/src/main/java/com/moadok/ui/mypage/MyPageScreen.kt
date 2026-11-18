@@ -19,6 +19,10 @@ fun MyPageScreen(
     val viewModel: MyPageViewModel = viewModel(
         factory = ViewModelFactory { MyPageViewModel(appContainer.authRepository) }
     )
+    val mailViewModel: MailLinkViewModel = viewModel(
+        factory = ViewModelFactory { MailLinkViewModel(appContainer.mailAuthManager) }
+    )
+
     var showLogoutDialog by remember { mutableStateOf(false) }
     val user = viewModel.currentUser
 
@@ -36,6 +40,7 @@ fun MyPageScreen(
                     }
                 }
                 Spacer(Modifier.width(16.dp))
+                MailLinkToggle(mailViewModel)
                 Column {
                     Text(user?.name ?: "회원", style = MaterialTheme.typography.titleMedium)
                     Text(user?.email ?: "", style = MaterialTheme.typography.bodySmall)
