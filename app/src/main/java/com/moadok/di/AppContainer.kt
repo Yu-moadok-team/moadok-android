@@ -1,6 +1,7 @@
 package com.moadok.di
 
 import android.content.Context
+import com.moadok.data.mail.MailAuthManager
 import com.moadok.data.repository.AuthRepository
 import com.moadok.data.repository.CancellationRepository
 import com.moadok.data.repository.OfficialCancellationRepository
@@ -24,4 +25,5 @@ class AppContainer(context: Context) {
     val subscriptionRepository: SubscriptionRepository = MockSubscriptionRepository()
     // 현재 ZIP은 전체가 mock 기반. BE 주소·응답 규격 확정 후 HttpCancellationRepository로 교체.
     val cancellationRepository: CancellationRepository = OfficialCancellationRepository()
+    val mailAuthManager: MailAuthManager by lazy { MailAuthManager(context) }
 }
