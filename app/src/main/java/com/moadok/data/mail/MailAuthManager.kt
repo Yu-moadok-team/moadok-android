@@ -36,20 +36,23 @@ class MailAuthManager(private val context: Context) {
     }
 
     /** 메일 ID 목록 조회 (연동 해제 상태면 빈 리스트) */
-    suspend fun fetchMailIds(max: Long = 10): List<String> = withContext(Dispatchers.IO) {
-        val account = GoogleSignIn.getLastSignedInAccount(context)
-            ?: return@withContext emptyList()
-        if (!GoogleSignIn.hasPermissions(account, readonlyScope)) return@withContext emptyList()
+    /** 연동돼 있으면 Gmail 클라이언트, 아니면 null */
+    fun buildGmail(): Gmail? {
+        val account = GoogleSignIn.getLastSignedInAccount(context) ?: return null
+        if (!GoogleSignIn.hasPermissions(account, readonlyScope)) return null
 
         val credential = GoogleAccountCredential.usingOAuth2(context, listOf(SCOPE_URL))
             .apply { selectedAccount = account.account }
 
-        val gmail = Gmail.Builder(
+        return Gmail.Builder(
             NetHttpTransport(),
             GsonFactory.getDefaultInstance(),
             credential
         ).setApplicationName("Moadok").build()
+    }
 
+    suspend fun fetchMailIds(max: Long = 10): List<String> = withContext(Dispatchers.IO) {
+        val gmail = buildGmail() ?: return@withContext emptyList()
         gmail.users().messages().list("me").setMaxResults(max).execute()
             .messages?.map { it.id } ?: emptyList()
     }
