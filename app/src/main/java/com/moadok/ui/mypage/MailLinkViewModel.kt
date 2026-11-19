@@ -2,10 +2,12 @@
 
 package com.moadok.ui.mypage
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.moadok.data.mail.MailAuthManager
+import com.moadok.data.mail.PaymentMailSearcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -35,11 +37,18 @@ class MailLinkViewModel(private val authManager: MailAuthManager) : ViewModel() 
     }
 
     // 완료 조건 확인용: 연동 직후 메일이 조회되는지 확인
+    private val searcher = PaymentMailSearcher(authManager)
+
     private fun checkMails() {
         viewModelScope.launch {
-            runCatching { authManager.fetchMailIds() }
-                .onSuccess { _message.value = "메일 ${it.size}건 조회됨" }
-                .onFailure { _message.value = "메일 조회 실패: ${it.message}" }
+            runCatching { searcher.searchAll() }
+                .onSuccess { map ->
+                    val summary = map.entries.joinToString(", ") { "${it.key.displayName} ${it.value.size}건" }
+                    Log.d("MailSearch", summary)
+                    map.values.flatten().forEach { Log.d("MailSearch", "${it.service} | ${it.date} | ${it.subject}") }
+                    _message.value = summary
+                }
+                .onFailure { _message.value = "검색 실패: ${it.message}" }
         }
     }
 
