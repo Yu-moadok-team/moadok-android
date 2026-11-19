@@ -6,16 +6,15 @@ enum class SupportedService(
     val senders: List<String>,
     val subjectKeywords: List<String>
 ) {
-    NETFLIX("넷플릭스", listOf("netflix.com"), listOf("결제", "영수증", "receipt", "payment")),
-    YOUTUBE("유튜브 프리미엄", listOf("youtube.com", "google.com"), listOf("결제", "영수증", "receipt")),
-    SPOTIFY("스포티파이", listOf("spotify.com"), listOf("결제", "영수증", "receipt")),
-    WAVVE("웨이브", listOf("wavve.com"), listOf("결제", "영수증")),
-    TVING("티빙", listOf("tving.com"), listOf("결제", "영수증"));
+    NETFLIX("Netflix", listOf("netflix.com"), listOf("결제", "영수증", "receipt", "payment")),
+    YOUTUBE_PREMIUM("YouTube Premium", listOf("youtube.com", "google.com"), listOf("YouTube Premium", "유튜브 프리미엄")),
+    DISNEY_PLUS("Disney+", listOf("disneyplus.com", "disney.com"), listOf("결제", "영수증", "receipt", "payment")),
+    CLAUDE("Claude", listOf("anthropic.com", "mail.anthropic.com"), listOf("receipt", "영수증", "payment", "invoice")),
+    GOOGLE_AI("Google AI", listOf("google.com"), listOf("Google AI", "Gemini", "Google One"));
 
-    /** Gmail 검색식: 발신자 AND 제목 키워드 AND 기간 */
     fun buildQuery(afterDate: String): String {
         val from = senders.joinToString(" OR ")
-        val subject = subjectKeywords.joinToString(" OR ")
+        val subject = subjectKeywords.joinToString(" OR ") { "\"$it\"" }
         return "from:($from) subject:($subject) after:$afterDate"
     }
 }

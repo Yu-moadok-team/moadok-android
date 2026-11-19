@@ -6,6 +6,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import com.google.api.services.gmail.Gmail
+import java.io.IOException
+import android.util.Log
 
 class PaymentMailSearcher(private val authManager: MailAuthManager) {
 
@@ -25,6 +27,17 @@ class PaymentMailSearcher(private val authManager: MailAuthManager) {
                 searchOne(gmail, service, after, maxPerService)
             }
         }
+
+    suspend fun search(): PaymentMailResult = withContext(Dispatchers.IO) {
+        if (authManager.buildGmail() == null) return@withContext PaymentMailResult.NotLinked
+        try {
+            val all = searchAll().values.flatten()
+            if (all.isEmpty()) PaymentMailResult.Empty else PaymentMailResult.Success(all)
+        } catch (e: IOException) {
+            Log.e("MailSearch", "검색 실패", e)
+            PaymentMailResult.NetworkError
+        }
+    }
 
     private fun searchOne(
         gmail: Gmail,
