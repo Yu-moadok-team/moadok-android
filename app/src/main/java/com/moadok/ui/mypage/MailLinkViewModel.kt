@@ -44,4 +44,9 @@ class MailLinkViewModel(private val authManager: MailAuthManager) : ViewModel() 
     }
 
     fun clearMessage() { _message.value = null }
+
+    fun onSignInError(msg: String) {
+        _isLinked.value = false
+        _message.value = msg
+    }
 }

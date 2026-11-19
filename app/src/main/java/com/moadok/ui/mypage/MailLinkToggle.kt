@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
+import android.util.Log
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
 
 @Composable
 fun MailLinkToggle(viewModel: MailLinkViewModel) {
@@ -30,7 +33,14 @@ fun MailLinkToggle(viewModel: MailLinkViewModel) {
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        viewModel.onSignInResult(result.resultCode == Activity.RESULT_OK)
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        try {
+            task.getResult(ApiException::class.java)
+            viewModel.onSignInResult(true)
+        } catch (e: ApiException) {
+            Log.e("MailLink", "로그인 실패 statusCode=${e.statusCode}", e)
+            viewModel.onSignInError("로그인 실패 (코드 ${e.statusCode})")
+        }
     }
 
     LaunchedEffect(message) {
