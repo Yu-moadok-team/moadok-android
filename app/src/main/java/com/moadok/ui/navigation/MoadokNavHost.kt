@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
@@ -34,6 +35,8 @@ import com.moadok.ui.mailreview.MailReviewViewModel
 import com.moadok.ui.mailreview.addImported
 import com.moadok.ui.mailreview.registeredNames
 import com.moadok.ui.mypage.MyPageScreen
+import com.moadok.ui.party.PartyFormScreen
+import com.moadok.ui.party.PartyListScreen
 import com.moadok.ui.signup.SignUpScreen
 import com.moadok.ui.subscription.detail.SubscriptionDetailScreen
 import com.moadok.ui.subscription.form.SubscriptionFormScreen
@@ -47,6 +50,7 @@ private data class BottomTab(val route: String, val label: String, val icon: Ima
 private val bottomTabs = listOf(
     BottomTab(Routes.HOME, "홈", Icons.Outlined.Home),
     BottomTab(Routes.SUBSCRIPTION_LIST, "구독", Icons.Outlined.CreditCard),
+    BottomTab(Routes.PARTY_LIST, "파티", Icons.Outlined.Group),
     BottomTab(Routes.MY_PAGE, "마이", Icons.Outlined.Person)
 )
 
@@ -209,6 +213,32 @@ fun MoadokNavHost(
                         navController.navigate(Routes.HOME) { popUpTo(0) }   // SCR-03
                     },
                     onAddManually = { navController.navigate(Routes.SUBSCRIPTION_ADD) }   // SCR-07
+                )
+            }
+            composable(Routes.PARTY_LIST) {
+                PartyListScreen(
+                    appContainer = appContainer,
+                    onAdd = { navController.navigate(Routes.PARTY_ADD) },
+                    onEdit = { id -> navController.navigate(Routes.partyEdit(id)) }
+                )
+            }
+            composable(Routes.PARTY_ADD) {
+                PartyFormScreen(
+                    appContainer = appContainer,
+                    partyId = null,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = Routes.PARTY_EDIT,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { entry ->
+                PartyFormScreen(
+                    appContainer = appContainer,
+                    partyId = entry.arguments?.getString("id"),
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
                 )
             }
         }

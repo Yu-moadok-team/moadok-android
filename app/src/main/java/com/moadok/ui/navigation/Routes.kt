@@ -13,4 +13,8 @@ object Routes {
     fun subscriptionDetail(id: String) = "subscription_detail/$id"
     fun subscriptionEdit(id: String) = "subscription_form/$id"
     const val MAIL_REVIEW = "mail_review"
+    const val PARTY_LIST = "party_list"
+    const val PARTY_ADD = "party_add"
+    const val PARTY_EDIT = "party_edit/{id}"
+    fun partyEdit(id: String) = "party_edit/$id"
 }
