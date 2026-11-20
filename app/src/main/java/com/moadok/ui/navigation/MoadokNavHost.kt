@@ -1,5 +1,6 @@
 package com.moadok.ui.navigation
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -8,13 +9,16 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -22,22 +26,19 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.moadok.di.AppContainer
+import com.moadok.ui.common.ViewModelFactory
 import com.moadok.ui.home.HomeScreen
 import com.moadok.ui.login.LoginScreen
+import com.moadok.ui.mailreview.MailReviewScreen
+import com.moadok.ui.mailreview.MailReviewViewModel
+import com.moadok.ui.mailreview.addImported
+import com.moadok.ui.mailreview.registeredNames
 import com.moadok.ui.mypage.MyPageScreen
 import com.moadok.ui.signup.SignUpScreen
 import com.moadok.ui.subscription.detail.SubscriptionDetailScreen
 import com.moadok.ui.subscription.form.SubscriptionFormScreen
 import com.moadok.ui.subscription.list.SubscriptionListScreen
 import com.moadok.ui.theme.MoadokColors
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.moadok.ui.common.ViewModelFactory
-import com.moadok.ui.mailreview.MailReviewScreen
-import com.moadok.ui.mailreview.MailReviewViewModel
-import com.moadok.ui.mailreview.addImported
-import com.moadok.ui.mailreview.registeredNames
 
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
@@ -50,7 +51,12 @@ private val bottomTabs = listOf(
 )
 
 @Composable
-fun MoadokNavHost(appContainer: AppContainer, isLoggedIn: Boolean) {
+fun MoadokNavHost(
+    appContainer: AppContainer,
+    isLoggedIn: Boolean,
+    initialSubscriptionId: String? = null,
+    onInitialSubscriptionHandled: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -151,8 +157,8 @@ fun MoadokNavHost(appContainer: AppContainer, isLoggedIn: Boolean) {
             composable(
                 route = Routes.SUBSCRIPTION_EDIT,
                 arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id")
+            ) { entry ->
+                val id = entry.arguments?.getString("id")
                 SubscriptionFormScreen(
                     appContainer = appContainer,
                     subscriptionId = id,
@@ -163,8 +169,8 @@ fun MoadokNavHost(appContainer: AppContainer, isLoggedIn: Boolean) {
             composable(
                 route = Routes.SUBSCRIPTION_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id") ?: return@composable
+            ) { entry ->
+                val id = entry.arguments?.getString("id") ?: return@composable
                 SubscriptionDetailScreen(
                     appContainer = appContainer,
                     subscriptionId = id,
@@ -204,6 +210,14 @@ fun MoadokNavHost(appContainer: AppContainer, isLoggedIn: Boolean) {
                     },
                     onAddManually = { navController.navigate(Routes.SUBSCRIPTION_ADD) }   // SCR-07
                 )
+            }
+        }
+
+        // FN-13: 알림을 눌러 들어온 경우 구독 상세(SCR-06)로 이동. NavHost 그래프가 만들어진 뒤에 실행돼야 함
+        LaunchedEffect(initialSubscriptionId) {
+            if (isLoggedIn && initialSubscriptionId != null) {
+                navController.navigate(Routes.subscriptionDetail(initialSubscriptionId))
+                onInitialSubscriptionHandled()
             }
         }
     }

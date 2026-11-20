@@ -4,6 +4,8 @@
     <!-- 추후 BE API 연동(Retrofit) 및 FN-02 Google 로그인 실연동에 필요 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".MoadokApp"
         android:allowBackup="true"

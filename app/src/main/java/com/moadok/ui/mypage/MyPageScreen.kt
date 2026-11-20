@@ -1,11 +1,19 @@
 package com.moadok.ui.mypage
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.moadok.di.AppContainer
 import com.moadok.ui.common.ViewModelFactory
@@ -17,6 +25,7 @@ fun MyPageScreen(
     onLoggedOut: () -> Unit,
     onOpenMailReview: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val viewModel: MyPageViewModel = viewModel(
         factory = ViewModelFactory { MyPageViewModel(appContainer.authRepository) }
     )
@@ -26,6 +35,21 @@ fun MyPageScreen(
 
     var showLogoutDialog by remember { mutableStateOf(false) }
     val user = viewModel.currentUser
+
+    // FN-13: 알림 권한 상태. 권한이 없으면 예약하지 않고 여기서 안내
+    var notifEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notifEnabled = granted
+        if (granted) {
+            appContainer.paymentAlertScheduler.rescheduleAll(appContainer.subscriptionRepository.subscriptions.value)
+        }
+    }
+    val openNotificationSettings = {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        )
+    }
 
     Scaffold(topBar = { TopAppBar(title = { Text("마이페이지") }) }) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize().padding(20.dp)) {
@@ -60,6 +84,20 @@ fun MyPageScreen(
             HorizontalDivider()
             Spacer(Modifier.height(8.dp))
 
+            // FN-13: 알림 권한 안내 (임시 문구. 명세에 문구 없음)
+            if (!notifEnabled) {
+                ListItemRow(
+                    title = "알림이 꺼져 있어요. 눌러서 켜기",
+                    enabled = true,
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            openNotificationSettings()
+                        }
+                    }
+                )
+            }
             // FN-20(프로필·연동 계정 관리), FN-21(회원 탈퇴)은 5주차 범위라 이번 빌드엔 로그아웃만 제공
             ListItemRow(title = "프로필 관리 (5주차 예정)", enabled = false, onClick = {})
             ListItemRow(title = "연동 계정 관리 (5주차 예정)", enabled = false, onClick = {})
@@ -78,6 +116,8 @@ fun MyPageScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutDialog = false
+                    // FN-03: 로그아웃 시 예약 알림 취소
+                    appContainer.paymentAlertScheduler.cancelAll()
                     viewModel.logout(onLoggedOut)
                 }) { Text("로그아웃") }
             },
