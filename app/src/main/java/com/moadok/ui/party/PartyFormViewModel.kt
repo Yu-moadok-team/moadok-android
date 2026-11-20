@@ -8,10 +8,12 @@ import com.moadok.data.repository.PartyInput
 import com.moadok.data.repository.PartyRepository
 import com.moadok.data.repository.SubscriptionRepository
 import com.moadok.domain.party.PartyCalculator
+import com.moadok.domain.party.PaymentPeriod
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class PartyFormState(
     val subscriptions: List<Subscription> = emptyList(),
@@ -104,7 +106,8 @@ class PartyFormViewModel(
             totalAmount = total,
             role = s.role,
             headcount = s.headcount,
-            names = s.names.take(s.nameSlots).map { it.trim() }
+            names = s.names.take(s.nameSlots).map { it.trim() },
+            cycleStart = PaymentPeriod.currentCycleStart(sub.nextPaymentDate, sub.cycle, LocalDate.now())
         )
         viewModelScope.launch {
             if (partyId == null) partyRepo.add(input) else partyRepo.update(partyId, input)
