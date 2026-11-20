@@ -5,8 +5,10 @@ import com.moadok.data.mail.MailAuthManager
 import com.moadok.data.mail.MailBodyReader
 import com.moadok.data.mail.PaymentMailParser
 import com.moadok.data.mail.PaymentMailSearcher
+import com.moadok.data.notification.PaymentAlertScheduler
 import com.moadok.data.repository.AuthRepository
 import com.moadok.data.repository.CancellationRepository
+import com.moadok.data.repository.NotifyingSubscriptionRepository
 import com.moadok.data.repository.OfficialCancellationRepository
 import com.moadok.data.repository.SubscriptionRepository
 import com.moadok.data.repository.mock.MockAuthRepository
@@ -25,8 +27,10 @@ import com.moadok.data.session.SessionManager
 class AppContainer(context: Context) {
     val sessionManager = SessionManager(context.applicationContext)
     val authRepository: AuthRepository = MockAuthRepository(sessionManager)
-    val subscriptionRepository: SubscriptionRepository = MockSubscriptionRepository()
-    // 현재 ZIP은 전체가 mock 기반. BE 주소·응답 규격 확정 후 HttpCancellationRepository로 교체.
+    val paymentAlertScheduler: PaymentAlertScheduler by lazy { PaymentAlertScheduler(context.applicationContext) }
+
+    val subscriptionRepository: SubscriptionRepository =
+        NotifyingSubscriptionRepository(MockSubscriptionRepository(), paymentAlertScheduler)
     val cancellationRepository: CancellationRepository = OfficialCancellationRepository()
     val mailAuthManager: MailAuthManager by lazy { MailAuthManager(context) }
     val paymentMailSearcher: PaymentMailSearcher by lazy { PaymentMailSearcher(mailAuthManager) }
