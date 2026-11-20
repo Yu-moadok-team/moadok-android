@@ -8,8 +8,10 @@ import com.moadok.data.mail.PaymentMailSearcher
 import com.moadok.data.notification.PaymentAlertScheduler
 import com.moadok.data.repository.AuthRepository
 import com.moadok.data.repository.CancellationRepository
+import com.moadok.data.repository.MockPartyRepository
 import com.moadok.data.repository.NotifyingSubscriptionRepository
 import com.moadok.data.repository.OfficialCancellationRepository
+import com.moadok.data.repository.PartyRepository
 import com.moadok.data.repository.SubscriptionRepository
 import com.moadok.data.repository.mock.MockAuthRepository
 import com.moadok.data.repository.mock.MockSubscriptionRepository
@@ -39,4 +41,5 @@ class AppContainer(context: Context) {
             mailAuthManager
         )
     ) }
+    val partyRepository: PartyRepository = MockPartyRepository()
 }
