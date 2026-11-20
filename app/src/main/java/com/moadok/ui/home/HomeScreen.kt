@@ -88,6 +88,8 @@ fun HomeScreen(
             }
         }
 
+        item { NetSpendingCard(appContainer) }
+
         // 다가오는 결제
         item {
             Column {
