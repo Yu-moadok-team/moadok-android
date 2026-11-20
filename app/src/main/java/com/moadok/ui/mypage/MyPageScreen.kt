@@ -14,7 +14,8 @@ import com.moadok.ui.common.ViewModelFactory
 @Composable
 fun MyPageScreen(
     appContainer: AppContainer,
-    onLoggedOut: () -> Unit
+    onLoggedOut: () -> Unit,
+    onOpenMailReview: () -> Unit = {}
 ) {
     val viewModel: MyPageViewModel = viewModel(
         factory = ViewModelFactory { MyPageViewModel(appContainer.authRepository) }
@@ -40,7 +41,6 @@ fun MyPageScreen(
                     }
                 }
                 Spacer(Modifier.width(16.dp))
-                MailLinkToggle(mailViewModel)
                 Column {
                     Text(user?.name ?: "회원", style = MaterialTheme.typography.titleMedium)
                     Text(user?.email ?: "", style = MaterialTheme.typography.bodySmall)
@@ -50,6 +50,15 @@ fun MyPageScreen(
             Spacer(Modifier.height(32.dp))
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
+
+            // FN-04: Gmail 연동 토글
+            MailLinkToggle(mailViewModel)
+            // FN-05~07: 결제 메일에서 구독 불러오기 (임시 진입점. 정식 진입은 SCR-02 "시작하기", FN-20 "다시 불러오기")
+            ListItemRow(title = "결제 메일에서 구독 불러오기", enabled = true, onClick = onOpenMailReview)
+
+            Spacer(Modifier.height(8.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
 
             // FN-20(프로필·연동 계정 관리), FN-21(회원 탈퇴)은 5주차 범위라 이번 빌드엔 로그아웃만 제공
             ListItemRow(title = "프로필 관리 (5주차 예정)", enabled = false, onClick = {})

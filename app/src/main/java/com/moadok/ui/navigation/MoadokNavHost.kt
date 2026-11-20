@@ -30,6 +30,14 @@ import com.moadok.ui.subscription.detail.SubscriptionDetailScreen
 import com.moadok.ui.subscription.form.SubscriptionFormScreen
 import com.moadok.ui.subscription.list.SubscriptionListScreen
 import com.moadok.ui.theme.MoadokColors
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.moadok.ui.common.ViewModelFactory
+import com.moadok.ui.mailreview.MailReviewScreen
+import com.moadok.ui.mailreview.MailReviewViewModel
+import com.moadok.ui.mailreview.addImported
+import com.moadok.ui.mailreview.registeredNames
 
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
@@ -170,7 +178,31 @@ fun MoadokNavHost(appContainer: AppContainer, isLoggedIn: Boolean) {
                     appContainer = appContainer,
                     onLoggedOut = {
                         navController.navigate(Routes.LOGIN) { popUpTo(0) }
+                    },
+                    onOpenMailReview = { navController.navigate(Routes.MAIL_REVIEW) }
+                )
+            }
+            composable(Routes.MAIL_REVIEW) {
+                val context = LocalContext.current
+                val repo = appContainer.subscriptionRepository
+                val vm: MailReviewViewModel = viewModel(
+                    factory = ViewModelFactory {
+                        MailReviewViewModel(
+                            searcher = appContainer.paymentMailSearcher,
+                            parser = appContainer.paymentMailParser,
+                            registeredNames = { repo.registeredNames() },
+                            register = { list -> repo.addImported(list) }
+                        )
                     }
+                )
+                MailReviewScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onRegistered = { count ->
+                        Toast.makeText(context, "구독 ${count}개를 등록했어요", Toast.LENGTH_SHORT).show()
+                        navController.navigate(Routes.HOME) { popUpTo(0) }   // SCR-03
+                    },
+                    onAddManually = { navController.navigate(Routes.SUBSCRIPTION_ADD) }   // SCR-07
                 )
             }
         }
