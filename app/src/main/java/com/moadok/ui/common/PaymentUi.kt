@@ -51,6 +51,7 @@ private fun avatarStyleFor(serviceName: String): AvatarStyle {
         "netflix" in name || "넷플릭스" in name -> AvatarStyle(Color(0xFF111111), Color(0xFFE50914), "N")
         "youtube" in name || "유튜브" in name -> AvatarStyle(Color(0xFFFDECEC), Color(0xFFE53935), "▶")
         "melon" in name || "멜론" in name -> AvatarStyle(Color(0xFFE3F8D8), Color(0xFF3BB54A), "m")
+        "tving" in name || "티빙" in name -> AvatarStyle(Color(0xFF111111), Color(0xFFFF153C), "T")
         "disney" in name || "디즈니" in name -> AvatarStyle(Color(0xFFE8EEFF), Color(0xFF1E3FA8), "D+")
         "claude" in name -> AvatarStyle(Color(0xFFF3E4D8), Color(0xFFC2603A), "AI")
         else -> AvatarStyle(MoadokColors.BrandSoft, MoadokColors.Brand, serviceName.take(1))

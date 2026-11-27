@@ -7,10 +7,13 @@ import com.moadok.data.mail.ParsedPayment
 import com.moadok.data.mail.PaymentMailParser
 import com.moadok.data.mail.PaymentMailResult
 import com.moadok.data.mail.PaymentMailSearcher
+import com.moadok.data.mail.SupportedService
+import com.moadok.data.model.PaymentHistory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 sealed interface ReviewUiState {
     data object Loading : ReviewUiState
@@ -62,32 +65,75 @@ class MailReviewViewModel(
         }
     }
 
-    /** 같은 서비스의 12개월치 메일 중 대표 1건만 사용 (정상 추출 우선, 그다음 최근 결제일) */
+    /**
+     * 같은 구독의 12개월치 메일 중 대표 1건만 사용 (정상 추출 우선, 그다음 최근 결제일)
+     *
+     * 묶는 기준은 메일 출처가 아니라 "구독 이름"이에요.
+     * - Google Play로 결제한 여러 앱 → 앱마다 따로 1건
+     * - Play로 결제한 "YouTube Premium" + 유튜브 영수증 → 같은 구독이라 1건
+     */
     private fun toItems(parsed: List<ParsedPayment>): List<ReviewItem> =
-        parsed.groupBy { it.service }.map { (service, list) ->
+        parsed.groupBy(::groupKey).map { (key, list) ->
             val best = list.sortedWith(
                 compareBy<ParsedPayment> { it.needsCheck }
                     .thenByDescending { it.paymentDate ?: LocalDate.MIN }
             ).first()
 
+            val known = SupportedService.fromName(best.serviceName)
+            val service = known ?: best.service
+            val name = known?.displayName ?: best.serviceName
+
             val item = ReviewItem(
+                key = key,
                 service = service,
-                serviceName = service.displayName,
+                serviceName = name,
                 amountText = best.amount?.stripTrailingZeros()?.toPlainString().orEmpty(),
                 currency = best.currency ?: "KRW",
                 nextPaymentDate = nextPaymentDate(best.paymentDate, best.cycle),
                 cycle = best.cycle,
-                alreadyRegistered = service.displayName.lowercase() in registered,
-                selected = false
+                alreadyRegistered = name.isNotBlank() && name.lowercase() in registered,
+                selected = false,
+                // 대표 메일 우선, 없으면 다른 메일에서 (갱신 안내 메일엔 카드 정보가 없을 수 있음)
+                paymentMethod = best.paymentMethod?.takeIf { it.contains(' ') }
+                    ?: list.firstNotNullOfOrNull { p -> p.paymentMethod?.takeIf { it.contains(' ') } }
+                    ?: best.paymentMethod
+                    ?: list.firstNotNullOfOrNull { it.paymentMethod },
+                pastPayments = pastPayments(list, best.cycle)
             )
             item.copy(selected = item.selectable)   // 정상 항목만 기본 선택
         }
+
+    /**
+     * 이미 결제된 내역: 결제일이 오늘까지이고 금액이 있는 메일.
+     * 영수증 + 갱신 안내처럼 한 번의 결제에 메일이 여러 통이면, 한 주기 안의 메일은 최근 1건만 남겨요.
+     */
+    private fun pastPayments(list: List<ParsedPayment>, cycle: BillingCycle?): List<PaymentHistory> {
+        val today = LocalDate.now()
+        val minGapDays = if (cycle == BillingCycle.YEARLY) 300L else 20L
+        val kept = mutableListOf<PaymentHistory>()
+        list.filter { it.paymentDate != null && it.amount != null && !it.paymentDate.isAfter(today) }
+            .sortedByDescending { it.paymentDate }
+            .forEach { p ->
+                val date = p.paymentDate!!
+                if (kept.none { ChronoUnit.DAYS.between(date, it.date) < minGapDays }) {
+                    kept += PaymentHistory(date, p.amount!!.toLong())
+                }
+            }
+        return kept
+    }
+
+    private fun groupKey(p: ParsedPayment): String {
+        val name = SupportedService.fromName(p.serviceName)?.displayName ?: p.serviceName.trim()
+        // 앱 이름을 못 뽑은 Play 메일은 출처별로 한 건에 모아서 "앱 이름 확인 필요"로 표시
+        return if (name.isBlank()) "unknown:${p.service.name}" else "name:${name.lowercase()}"
+    }
 
     /** 마지막 결제일 + 주기 반복으로 오늘 이후의 다음 결제일 계산 */
     private fun nextPaymentDate(last: LocalDate?, cycle: BillingCycle?): LocalDate? {
         if (last == null || cycle == null) return last
         val today = LocalDate.now()
-        var k = 1L
+        // 결제 예정 안내 메일(TVING 등)은 결제일이 아직 안 왔을 수 있어서 0번째(그 날 자체)부터 확인
+        var k = 0L
         fun at(n: Long): LocalDate =
             if (cycle == BillingCycle.MONTHLY) last.plusMonths(n) else last.plusYears(n)
         while (!at(k).isAfter(today)) k++
@@ -141,7 +187,9 @@ class MailReviewViewModel(
                     currency = it.currency,
                     cycle = it.cycle!!,
                     nextPaymentDate = it.nextPaymentDate!!,
-                    service = it.service
+                    service = it.service,
+                    paymentMethod = it.paymentMethod,
+                    pastPayments = it.pastPayments
                 )
             }
             register(payload)
