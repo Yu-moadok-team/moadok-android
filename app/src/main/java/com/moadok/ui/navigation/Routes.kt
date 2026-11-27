@@ -7,6 +7,7 @@ object Routes {
     const val SUBSCRIPTION_LIST = "subscription_list"             // SCR-04
     const val SUBSCRIPTION_DETAIL = "subscription_detail/{id}"    // SCR-06
     const val SUBSCRIPTION_ADD = "subscription_form"              // SCR-07 (추가)
+    const val SUBSCRIPTION_ADD_FOR_PARTY = "subscription_form_for_party" // SCR-07 (파티 만들기에서 추가 → 저장 후 파티 화면으로 복귀)
     const val SUBSCRIPTION_EDIT = "subscription_form/{id}"        // SCR-07 (수정)
     const val MY_PAGE = "my_page"                                 // SCR-08 (2주차: 로그아웃만)
 

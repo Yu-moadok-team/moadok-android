@@ -158,6 +158,15 @@ fun MoadokNavHost(
                     }
                 )
             }
+            composable(Routes.SUBSCRIPTION_ADD_FOR_PARTY) {
+                // 파티 만들기 화면에서 새 구독 추가: 저장하면 파티 화면으로 돌아가고 새 구독이 자동 선택됨
+                SubscriptionFormScreen(
+                    appContainer = appContainer,
+                    subscriptionId = null,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
             composable(
                 route = Routes.SUBSCRIPTION_EDIT,
                 arguments = listOf(navArgument("id") { type = NavType.StringType })
@@ -227,7 +236,8 @@ fun MoadokNavHost(
                     appContainer = appContainer,
                     partyId = null,
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() }
+                    onSaved = { navController.popBackStack() },
+                    onAddSubscription = { navController.navigate(Routes.SUBSCRIPTION_ADD_FOR_PARTY) }
                 )
             }
             composable(
@@ -238,7 +248,8 @@ fun MoadokNavHost(
                     appContainer = appContainer,
                     partyId = entry.arguments?.getString("id"),
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() }
+                    onSaved = { navController.popBackStack() },
+                    onAddSubscription = { navController.navigate(Routes.SUBSCRIPTION_ADD_FOR_PARTY) }
                 )
             }
         }
