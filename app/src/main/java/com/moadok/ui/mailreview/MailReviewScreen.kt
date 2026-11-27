@@ -124,7 +124,7 @@ private fun ReviewRow(item: ReviewItem, onToggle: () -> Unit, onEdit: () -> Unit
     ) {
         Checkbox(checked = item.selected, onCheckedChange = { onToggle() }, enabled = item.selectable)
         Column(Modifier.weight(1f)) {
-            Text(item.serviceName, style = MaterialTheme.typography.titleMedium)
+            Text(item.serviceName.ifBlank { "앱 이름 확인 필요" }, style = MaterialTheme.typography.titleMedium)
             val detail = when {
                 item.alreadyRegistered -> "이미 등록됨"
                 item.needsCheck -> "확인 필요"
