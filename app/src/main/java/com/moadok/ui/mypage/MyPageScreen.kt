@@ -98,9 +98,6 @@ fun MyPageScreen(
                     }
                 )
             }
-            // FN-20(프로필·연동 계정 관리), FN-21(회원 탈퇴)은 5주차 범위라 이번 빌드엔 로그아웃만 제공
-            ListItemRow(title = "프로필 관리 (5주차 예정)", enabled = false, onClick = {})
-            ListItemRow(title = "연동 계정 관리 (5주차 예정)", enabled = false, onClick = {})
 
             Spacer(Modifier.weight(1f))
             OutlinedButton(onClick = { showLogoutDialog = true }, modifier = Modifier.fillMaxWidth()) {
