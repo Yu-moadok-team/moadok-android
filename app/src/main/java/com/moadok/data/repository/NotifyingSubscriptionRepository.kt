@@ -1,5 +1,6 @@
 package com.moadok.data.repository
 
+import com.moadok.data.model.Subscription
 import com.moadok.data.notification.PaymentAlertScheduler
 
 /** 기존 저장소를 감싸서 추가·수정·삭제·해지 시 알림을 예약/취소 (FN-07·08·09 코드는 수정 불필요) */
@@ -28,4 +29,8 @@ class NotifyingSubscriptionRepository(
         delegate.markAsCanceled(id)
         scheduler.cancel(id)
     }
+
+    /** 일괄 저장(FN-07)한 구독에도 알림 예약 */
+    override suspend fun addAll(inputs: List<SubscriptionInput>): Result<List<Subscription>> =
+        delegate.addAll(inputs).onSuccess { list -> list.forEach(scheduler::schedule) }
 }

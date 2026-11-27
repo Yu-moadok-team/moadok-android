@@ -1,0 +1,75 @@
+package com.moadok.data.remote
+
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+/** moadok-server REST API. 세부 규칙은 「모아독 API 명세서」 참고 */
+interface MoadokApi {
+
+    // ---------- 인증 ----------
+    @POST("api/auth/signup")
+    suspend fun signUp(@Body body: SignUpRequest): AuthResponse
+
+    @POST("api/auth/login")
+    suspend fun login(@Body body: LoginRequest): AuthResponse
+
+    @POST("api/auth/google")
+    suspend fun google(@Body body: GoogleLoginRequest): AuthResponse
+
+    @POST("api/auth/refresh")
+    suspend fun refresh(@Body body: RefreshRequest): AuthResponse
+
+    @POST("api/auth/logout")
+    suspend fun logout(): Response<Unit>
+
+    // ---------- 구독 ----------
+    @GET("api/subscriptions")
+    suspend fun subscriptions(): List<SubscriptionDto>
+
+    @POST("api/subscriptions")
+    suspend fun createSubscription(@Body body: SubscriptionRequest): SubscriptionDto
+
+    @POST("api/subscriptions/batch")
+    suspend fun createBatch(@Body body: SubscriptionBatchRequest): SubscriptionBatchResponse
+
+    @PUT("api/subscriptions/{id}")
+    suspend fun updateSubscription(@Path("id") id: Long, @Body body: SubscriptionRequest): SubscriptionDto
+
+    @PATCH("api/subscriptions/{id}")
+    suspend fun changeStatus(@Path("id") id: Long, @Body body: StatusRequest): SubscriptionDto
+
+    @DELETE("api/subscriptions/{id}")
+    suspend fun deleteSubscription(@Path("id") id: Long): Response<Unit>
+
+    @GET("api/subscriptions/{id}/payments")
+    suspend fun payments(@Path("id") id: Long): List<PaymentDto>
+
+    // ---------- 파티 ----------
+    @GET("api/parties")
+    suspend fun parties(): List<PartyDto>
+
+    @POST("api/parties")
+    suspend fun createParty(@Body body: PartyRequest): PartyDto
+
+    @PUT("api/parties/{id}")
+    suspend fun updateParty(@Path("id") id: Long, @Body body: PartyRequest): PartyDto
+
+    @DELETE("api/parties/{id}")
+    suspend fun deleteParty(@Path("id") id: Long): Response<Unit>
+
+    @PATCH("api/parties/{partyId}/members/{memberId}")
+    suspend fun setPaid(
+        @Path("partyId") partyId: Long,
+        @Path("memberId") memberId: Long,
+        @Body body: PaidRequest
+    ): PartyDto
+
+    @GET("api/parties/{id}/history")
+    suspend fun partyHistory(@Path("id") id: Long): List<PartyHistoryDto>
+}

@@ -34,7 +34,8 @@ class MockSubscriptionRepository : SubscriptionRepository {
             paymentMethod = input.paymentMethod,
             startDate = input.startDate,
             category = input.category,
-            memo = input.memo
+            memo = input.memo,
+            recentPayments = input.pastPayments.sortedByDescending { it.date }
         )
         _subscriptions.value = _subscriptions.value + sub
         // TODO(4주차/FN-13): 결제 알림 예약을 여기서 트리거
