@@ -1,0 +1,13 @@
+From: "Anthropic, PBC" <invoice+statements@mail.anthropic.com>
+Subject: Your receipt from Anthropic, PBC #0000-0000-0003
+Date: Fri, 09 Oct 2026 14:23:27 +0000
+
+Anthropic, PBC  (https://www.anthropic.com/)
+
+Anthropic, PBC
+
+Receipt from Anthropic, PBC $22.00 Paid October 9, 2026 (invoice illustration [https://stripe-images.s3.amazonaws.com/emails/invoices_invoice_illustration.png]) Download invoice (https://example.com) Download receipt (https://example.com) Receipt number 0000-0000-0003 Invoice number SAMPLE00-0003 Payment method - 5678
+
+Receipt #0000-0000-0003 Oct 9–Nov 9, 2026 Claude Pro Qty 1 $20.00 Subtotal $20.00 Total excluding tax $20.00 VAT - South Korea (10%) $2.00 Total $22.00 Amount paid $22.00 Questions? Visit our support site (https://support.anthropic.com/).
+
+Powered by    stripe logo (https://stripe.com)
