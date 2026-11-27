@@ -52,6 +52,9 @@ class PartyFormViewModel(
 
     val isEdit: Boolean get() = partyId != null
 
+    /** 새 구독 추가 화면으로 가기 직전의 구독 id 목록. 돌아왔을 때 새 구독을 찾는 데 사용 */
+    private var knownIdsBeforeAdd: Set<String>? = null
+
     init {
         // 수정 모드: 기존 값 채우기
         partyId?.let { id ->
@@ -66,8 +69,21 @@ class PartyFormViewModel(
             }
         }
         viewModelScope.launch {
-            subscriptionRepo.subscriptions.collect { list -> _state.update { it.copy(subscriptions = list) } }
+            subscriptionRepo.subscriptions.collect { list ->
+                _state.update { it.copy(subscriptions = list) }
+                // "새 구독 추가"에서 돌아왔으면 새로 생긴 구독을 자동 선택
+                knownIdsBeforeAdd?.let { known ->
+                    list.firstOrNull { it.id !in known }?.let {
+                        knownIdsBeforeAdd = null
+                        selectSubscription(it)
+                    }
+                }
+            }
         }
+    }
+
+    fun onAddSubscriptionClick() {
+        knownIdsBeforeAdd = _state.value.subscriptions.map { it.id }.toSet()
     }
 
     /** 구독을 고르면 총 요금에 구독 금액이 자동으로 들어감 (수정 가능) */

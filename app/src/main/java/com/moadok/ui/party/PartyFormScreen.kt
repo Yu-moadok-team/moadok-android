@@ -24,7 +24,8 @@ fun PartyFormScreen(
     appContainer: AppContainer,
     partyId: String?,
     onBack: () -> Unit,
-    onSaved: () -> Unit
+    onSaved: () -> Unit,
+    onAddSubscription: () -> Unit
 ) {
     val vm: PartyFormViewModel = viewModel(
         key = "party_form_$partyId",
@@ -73,10 +74,21 @@ fun PartyFormScreen(
                                 onClick = { vm.selectSubscription(sub); menuOpen = false }
                             )
                         }
+                        if (s.subscriptions.isNotEmpty()) HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text("새 구독 추가") },
+                            leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                            onClick = { menuOpen = false; vm.onAddSubscriptionClick(); onAddSubscription() }
+                        )
                     }
                 }
                 if (s.subscriptions.isEmpty()) {
-                    Text("먼저 구독을 등록해 주세요", style = MaterialTheme.typography.bodySmall)   // 임시 문구
+                    // 등록된 구독이 없으면 바로 추가할 수 있게
+                    TextButton(onClick = { vm.onAddSubscriptionClick(); onAddSubscription() }) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(4.dp))
+                        Text("새 구독 추가")
+                    }
                 }
             }
 
