@@ -17,7 +17,8 @@ sealed class AuthResult {
 interface AuthRepository {
     suspend fun signUpWithEmail(email: String, password: String, name: String): AuthResult
     suspend fun signInWithEmail(email: String, password: String): AuthResult
-    suspend fun signInWithGoogle(): AuthResult
+    /** idToken: GoogleSignInClient 로 받은 Google ID 토큰, displayName: Google 계정 이름 (서버 응답에 이름이 없어서 사용) */
+    suspend fun signInWithGoogle(idToken: String, displayName: String?): AuthResult
     suspend fun tryAutoLogin(): AuthResult
     suspend fun logout()
     fun currentUser(): User?

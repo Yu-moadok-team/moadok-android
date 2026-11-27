@@ -1,11 +1,13 @@
 package com.moadok.di
 
 import android.content.Context
+import com.moadok.data.auth.GoogleSignInClient
 import com.moadok.data.mail.MailAuthManager
 import com.moadok.data.mail.MailBodyReader
 import com.moadok.data.mail.PaymentMailParser
 import com.moadok.data.mail.PaymentMailSearcher
 import com.moadok.data.notification.PaymentAlertScheduler
+import com.moadok.data.remote.ApiClient
 import com.moadok.data.repository.AuthRepository
 import com.moadok.data.repository.CancellationRepository
 import com.moadok.data.repository.MockPartyRepository
@@ -15,25 +17,45 @@ import com.moadok.data.repository.PartyRepository
 import com.moadok.data.repository.SubscriptionRepository
 import com.moadok.data.repository.mock.MockAuthRepository
 import com.moadok.data.repository.mock.MockSubscriptionRepository
+import com.moadok.data.repository.remote.RemoteAuthRepository
+import com.moadok.data.repository.remote.RemotePartyRepository
+import com.moadok.data.repository.remote.RemoteSubscriptionRepository
 import com.moadok.data.session.SessionManager
 
 /**
  * 간단한 수동 DI 컨테이너.
  *
- * BE API 연동 시 인증·구독·해지 안내 저장소를 여기서 교체합니다.
- *   authRepository = RemoteAuthRepository(apiService, sessionManager)
- *   subscriptionRepository = RemoteSubscriptionRepository(apiService)
- * 인터페이스 계약(AuthRepository/SubscriptionRepository/CancellationRepository)이 같으므로
- * ViewModel/화면 코드는 전혀 손댈 필요가 없습니다.
+ * USE_SERVER = true 이면 moadok-server 를 호출하는 Remote 저장소를, false 이면 기존 Mock 저장소를 씁니다.
+ * 인터페이스 계약(AuthRepository/SubscriptionRepository/PartyRepository)이 같으므로
+ * ViewModel/화면 코드는 손댈 필요가 없습니다.
  */
 class AppContainer(context: Context) {
     val sessionManager = SessionManager(context.applicationContext)
-    val authRepository: AuthRepository = MockAuthRepository(sessionManager)
     val paymentAlertScheduler: PaymentAlertScheduler by lazy { PaymentAlertScheduler(context.applicationContext) }
 
-    val subscriptionRepository: SubscriptionRepository =
-        NotifyingSubscriptionRepository(MockSubscriptionRepository(), paymentAlertScheduler)
+    private val api = ApiClient.create(sessionManager)
+    private val remoteSubscriptions = RemoteSubscriptionRepository(api)
+    private val remoteParties = RemotePartyRepository(api)
+
+    val authRepository: AuthRepository =
+        if (USE_SERVER) {
+            RemoteAuthRepository(api, sessionManager) {
+                // 로그인·자동 로그인 직후 내 데이터를 서버에서 불러옴
+                remoteSubscriptions.refresh()
+                remoteParties.refresh()
+            }
+        } else {
+            MockAuthRepository(sessionManager)
+        }
+
+    val subscriptionRepository: SubscriptionRepository = NotifyingSubscriptionRepository(
+        if (USE_SERVER) remoteSubscriptions else MockSubscriptionRepository(),
+        paymentAlertScheduler
+    )
+    val partyRepository: PartyRepository = if (USE_SERVER) remoteParties else MockPartyRepository()
+
     val cancellationRepository: CancellationRepository = OfficialCancellationRepository()
+    val googleSignInClient: GoogleSignInClient by lazy { GoogleSignInClient() }
     val mailAuthManager: MailAuthManager by lazy { MailAuthManager(context) }
     val paymentMailSearcher: PaymentMailSearcher by lazy { PaymentMailSearcher(mailAuthManager) }
     val paymentMailParser: PaymentMailParser by lazy { PaymentMailParser(
@@ -41,5 +63,9 @@ class AppContainer(context: Context) {
             mailAuthManager
         )
     ) }
-    val partyRepository: PartyRepository = MockPartyRepository()
+
+    companion object {
+        /** false 로 바꾸면 서버 없이 Mock 데이터로 동작 (시연 비상용) */
+        const val USE_SERVER = true
+    }
 }

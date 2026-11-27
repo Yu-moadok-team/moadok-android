@@ -7,8 +7,7 @@ import androidx.security.crypto.MasterKey
 
 /**
  * FN-03: 토큰을 기기 암호화 저장소에 보관.
- * 지금은 토큰 대신 "세션이 있다"는 사실과 사용자 정보만 저장하는 모킹 버전입니다.
- * BE 연동 시 accessToken/refreshToken 을 이 클래스에 그대로 저장하면 됩니다.
+ * 서버 연동 시 accessToken/refreshToken 을 저장하고, Mock 저장소는 MOCK_TOKEN 을 그대로 씁니다.
  */
 class SessionManager(context: Context) {
 
@@ -25,9 +24,17 @@ class SessionManager(context: Context) {
         )
     }
 
-    fun saveSession(userId: String, email: String, name: String, provider: String, token: String = MOCK_TOKEN) {
+    fun saveSession(
+        userId: String,
+        email: String,
+        name: String,
+        provider: String,
+        token: String = MOCK_TOKEN,
+        refreshToken: String? = null
+    ) {
         prefs.edit()
             .putString(KEY_TOKEN, token)
+            .putString(KEY_REFRESH, refreshToken)
             .putString(KEY_USER_ID, userId)
             .putString(KEY_EMAIL, email)
             .putString(KEY_NAME, name)
@@ -36,6 +43,19 @@ class SessionManager(context: Context) {
     }
 
     fun hasValidSession(): Boolean = prefs.getString(KEY_TOKEN, null) != null
+
+    /** 서버 API 호출용 액세스 토큰. Mock 세션이면 null */
+    fun accessToken(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it != MOCK_TOKEN }
+
+    fun refreshToken(): String? = prefs.getString(KEY_REFRESH, null)
+
+    /** 토큰 재발급 후 새 토큰만 갱신 */
+    fun saveTokens(accessToken: String, refreshToken: String) {
+        prefs.edit()
+            .putString(KEY_TOKEN, accessToken)
+            .putString(KEY_REFRESH, refreshToken)
+            .apply()
+    }
 
     fun restoreUser(): Triple<String, String, String>? {
         val id = prefs.getString(KEY_USER_ID, null) ?: return null
@@ -53,6 +73,7 @@ class SessionManager(context: Context) {
     companion object {
         private const val PREF_NAME = "moadok_session"
         private const val KEY_TOKEN = "token"
+        private const val KEY_REFRESH = "refresh_token"
         private const val KEY_USER_ID = "user_id"
         private const val KEY_EMAIL = "email"
         private const val KEY_NAME = "name"

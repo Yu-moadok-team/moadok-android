@@ -45,15 +45,14 @@ class MockAuthRepository(private val session: SessionManager) : AuthRepository {
         return AuthResult.Success(entry.second)
     }
 
-    override suspend fun signInWithGoogle(): AuthResult {
-        // TODO(BE 연동/3주차): 실제 Google Sign-In(Credential Manager) 연동 지점.
-        // 지금은 신규 가입 플로우를 그대로 타도록 가짜 Google 계정으로 성공 처리합니다.
+    override suspend fun signInWithGoogle(idToken: String, displayName: String?): AuthResult {
+        // Mock: 서버 검증 없이 가짜 Google 계정으로 성공 처리 (idToken 은 사용하지 않음)
         delay(500)
         val email = "google.user@gmail.com"
         val user = registeredUsers[email]?.second ?: User(
             id = UUID.randomUUID().toString(),
             email = email,
-            name = "구글사용자",
+            name = displayName ?: "구글사용자",
             provider = AuthProvider.GOOGLE
         )
         registeredUsers[email] = "" to user

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -40,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.moadok.R
 import com.moadok.di.AppContainer
 import com.moadok.ui.common.ViewModelFactory
+import kotlinx.coroutines.launch
 
 // 디자인 토큰 (스크린샷에서 추정한 값 - Figma Dev Mode 값으로 교체 후 ui/theme 로 이동 권장)
 private val Brand = Color(0xFF665AEA)
@@ -62,6 +64,14 @@ fun LoginScreen(
         factory = ViewModelFactory { LoginViewModel(appContainer.authRepository) }
     )
     val state by viewModel.uiState.collectAsState()
+
+    // Google 계정 선택 창은 Activity 가 필요해서 화면 scope 에서 띄우고, 결과만 ViewModel 로 넘겨요
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val onGoogleClick: () -> Unit = {
+        viewModel.onGoogleLoginStart()
+        scope.launch { viewModel.onGoogleSignInResult(appContainer.googleSignInClient.signIn(context)) }
+    }
 
     LaunchedEffect(state.loginSucceeded) {
         if (state.loginSucceeded) {
@@ -123,7 +133,7 @@ fun LoginScreen(
         // Google 로그인
         Spacer(Modifier.height(20.dp))
         OutlinedButton(
-            onClick = viewModel::onGoogleLoginClick,
+            onClick = onGoogleClick,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             enabled = !state.isLoading,
             shape = FieldShape,

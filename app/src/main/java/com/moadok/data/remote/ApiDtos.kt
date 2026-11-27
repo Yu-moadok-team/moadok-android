@@ -1,0 +1,118 @@
+package com.moadok.data.remote
+
+/*
+ * 서버(moadok-server)와 주고받는 JSON 모양.
+ * 필드 이름과 null 가능 여부(?)는 「모아독 API 명세서」와 1:1로 맞춥니다.
+ * 날짜는 "yyyy-MM-dd", 일시는 "yyyy-MM-ddTHH:mm:ss" 문자열로 받고 저장소에서 변환합니다.
+ */
+
+// ---------- 인증 (/api/auth) ----------
+data class SignUpRequest(val email: String, val password: String, val passwordConfirm: String, val name: String)
+data class LoginRequest(val email: String, val password: String)
+data class GoogleLoginRequest(val idToken: String)
+data class RefreshRequest(val refreshToken: String)
+data class AuthResponse(
+    val userId: Long,
+    val email: String,
+    val accessToken: String,
+    val refreshToken: String,
+    val tokenType: String,
+    val expiresIn: Long,
+    val newUser: Boolean
+)
+
+// ---------- 구독 (/api/subscriptions) ----------
+data class SubscriptionRequest(
+    val serviceName: String,
+    val iconUrl: String?,
+    val currency: String?,
+    val amount: Long,
+    val billingCycle: String,
+    val nextPaymentDate: String,
+    val paymentMethod: String?,
+    val startDate: String?,
+    val category: String?,
+    val memo: String?
+)
+
+data class SubscriptionBatchItem(
+    val serviceName: String,
+    val iconUrl: String?,
+    val currency: String?,
+    val amount: Long,
+    val billingCycle: String,
+    val nextPaymentDate: String,
+    val category: String?,
+    val paymentMethod: String?,
+    /** 메일에서 확인한 지난 결제 (서버가 결제 내역으로 저장) */
+    val pastPayments: List<PastPaymentItem>
+)
+
+data class PastPaymentItem(val paymentDate: String, val amount: Long)
+
+data class SubscriptionBatchRequest(val subscriptions: List<SubscriptionBatchItem>)
+data class SubscriptionBatchResponse(val savedCount: Int, val subscriptions: List<SubscriptionDto>)
+data class StatusRequest(val status: String)
+
+data class SubscriptionDto(
+    val id: Long,
+    val serviceName: String,
+    val iconUrl: String?,
+    val currency: String,
+    val amount: Long,
+    val billingCycle: String,
+    val nextPaymentDate: String,
+    val paymentMethod: String?,
+    val startDate: String?,
+    val category: String,
+    val memo: String?,
+    val status: String,
+    val canceledDate: String?,
+    val source: String,
+    val createdAt: String
+)
+
+data class PaymentDto(val id: Long, val paymentDate: String, val amount: Long)
+
+// ---------- 파티 (/api/parties) ----------
+data class PartyRequest(
+    val subscriptionId: Long,
+    val role: String,
+    val totalAmount: Long?,
+    val participantCount: Int,
+    val members: List<String>
+)
+
+data class PaidRequest(val paid: Boolean)
+data class PartyMemberDto(val id: Long, val name: String, val paid: Boolean?)
+
+data class PartyDto(
+    val id: Long,
+    val subscriptionId: Long,
+    val serviceName: String,
+    val role: String,
+    val totalAmount: Long,
+    val participantCount: Int,
+    val perPersonAmount: Long,
+    val receivableAmount: Long,
+    val payableAmount: Long,
+    val unpaidCount: Long?,
+    val periodAnchor: String,
+    val members: List<PartyMemberDto>,
+    val createdAt: String,
+    val updatedAt: String
+)
+
+data class PartyHistoryDto(
+    val id: Long,
+    val memberId: Long,
+    val memberName: String,
+    val previousPaid: Boolean,
+    val paid: Boolean,
+    val reason: String,
+    val changedAt: String
+)
+
+// ---------- 에러 응답 (공통) ----------
+data class FieldErrorDto(val field: String, val reason: String)
+data class ErrorDto(val status: Int, val code: String, val message: String, val errors: List<FieldErrorDto>?)
