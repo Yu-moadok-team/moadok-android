@@ -2,21 +2,35 @@ package com.moadok.ui.mypage
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.moadok.data.image.ImageCompressor
 import com.moadok.di.AppContainer
 import com.moadok.ui.common.ViewModelFactory
+import com.moadok.ui.theme.MoadokColors
+import kotlinx.coroutines.launch
+
+// 상세 화면과 같은 위험 동작 색 (탈퇴 버튼)
+private val Negative = androidx.compose.ui.graphics.Color(0xFFE53935)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,14 +41,29 @@ fun MyPageScreen(
 ) {
     val context = LocalContext.current
     val viewModel: MyPageViewModel = viewModel(
-        factory = ViewModelFactory { MyPageViewModel(appContainer.authRepository) }
+        factory = ViewModelFactory {
+            MyPageViewModel(appContainer.authRepository, appContainer.paymentAlertScheduler, appContainer.mailAuthManager)
+        }
     )
     val mailViewModel: MailLinkViewModel = viewModel(
         factory = ViewModelFactory { MailLinkViewModel(appContainer.mailAuthManager) }
     )
 
     var showLogoutDialog by remember { mutableStateOf(false) }
-    val user = viewModel.currentUser
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    val user by viewModel.user.collectAsState()
+    val busy by viewModel.busy.collectAsState()
+    val message by viewModel.message.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            viewModel.clearMessage()
+        }
+    }
 
     // FN-13: 알림 권한 상태. 권한이 없으면 예약하지 않고 여기서 안내
     var notifEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
@@ -51,24 +80,23 @@ fun MyPageScreen(
         )
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("마이페이지") }) }) { padding ->
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("마이페이지") }) },
+        snackbarHost = { SnackbarHost(snackbar) }
+    ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize().padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(56.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                        Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-                            Text(user?.name?.take(1) ?: "?", style = MaterialTheme.typography.titleLarge)
-                        }
-                    }
-                }
+            // FN-20: 프로필 (눌러서 수정)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable { showEditDialog = true }.padding(vertical = 4.dp)
+            ) {
+                ProfileAvatar(user?.profileImageUrl, user?.name, 56.dp)
                 Spacer(Modifier.width(16.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(user?.name ?: "회원", style = MaterialTheme.typography.titleMedium)
                     Text(user?.email ?: "", style = MaterialTheme.typography.bodySmall)
                 }
+                Text("수정", style = MaterialTheme.typography.labelLarge, color = MoadokColors.Brand)
             }
 
             Spacer(Modifier.height(32.dp))
@@ -103,6 +131,13 @@ fun MyPageScreen(
             OutlinedButton(onClick = { showLogoutDialog = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("로그아웃")
             }
+            // FN-21: 회원 탈퇴
+            TextButton(
+                onClick = { showDeleteDialog = true },
+                enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = Negative),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("회원 탈퇴") }
         }
     }
 
@@ -120,6 +155,122 @@ fun MyPageScreen(
             },
             dismissButton = { TextButton(onClick = { showLogoutDialog = false }) { Text("취소") } }
         )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showDeleteDialog = false },
+            title = { Text("정말 탈퇴하시겠어요?") },
+            text = {
+                Text("등록한 구독, 결제 내역, 파티, 프로필이 모두 삭제되고 되돌릴 수 없어요. 예약된 결제 알림도 취소돼요.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteAccount {
+                            showDeleteDialog = false
+                            onLoggedOut()
+                        }
+                    },
+                    enabled = !busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = Negative)
+                ) { Text(if (busy) "탈퇴 중…" else "탈퇴") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }, enabled = !busy) { Text("취소") }
+            }
+        )
+    }
+
+    if (showEditDialog) {
+        ProfileEditDialog(
+            initialName = user?.name.orEmpty(),
+            currentImageUrl = user?.profileImageUrl,
+            busy = busy,
+            onDismiss = { showEditDialog = false },
+            onSave = { name, picked, removeImage ->
+                if (picked == null) {
+                    viewModel.saveProfile(name, null, removeImage) { showEditDialog = false }
+                } else scope.launch {
+                    // 서버 조건(PNG·JPEG, 5MB 이하)에 맞게 변환한 뒤 업로드
+                    val bytes = ImageCompressor.toJpeg(context.applicationContext, picked)
+                    if (bytes == null) viewModel.showMessage("사진을 불러오지 못했어요. 다른 사진을 골라 주세요")
+                    else viewModel.saveProfile(name, bytes, removeImage = false) { showEditDialog = false }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ProfileEditDialog(
+    initialName: String,
+    currentImageUrl: String?,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (name: String, picked: Uri?, removeImage: Boolean) -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var picked by remember { mutableStateOf<Uri?>(null) }
+    var removeImage by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            picked = uri
+            removeImage = false
+        }
+    }
+    val preview: Any? = picked ?: currentImageUrl.takeUnless { removeImage }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("프로필 수정") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                ProfileAvatar(preview, name, 80.dp)
+                Row {
+                    TextButton(onClick = {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }, enabled = !busy) { Text("사진 선택") }
+                    if (preview != null) {
+                        TextButton(onClick = { picked = null; removeImage = true }, enabled = !busy) { Text("사진 삭제") }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { if (it.length <= 20) name = it },
+                    label = { Text("이름") },
+                    supportingText = { Text("${name.length}/20") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name, picked, removeImage) }, enabled = !busy && name.isNotBlank()) {
+                Text(if (busy) "저장 중…" else "저장")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("취소") } }
+    )
+}
+
+/** image: 서버 이미지 주소(String) 또는 방금 고른 사진(Uri). 없으면 이름 첫 글자 */
+@Composable
+private fun ProfileAvatar(image: Any?, name: String?, size: Dp) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(size)) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(name?.trim()?.take(1)?.ifEmpty { null } ?: "?", style = MaterialTheme.typography.titleLarge)
+            if (image != null) {
+                AsyncImage(
+                    model = image,
+                    contentDescription = "프로필 사진",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape)
+                )
+            }
+        }
     }
 }
 

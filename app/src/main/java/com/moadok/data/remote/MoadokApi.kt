@@ -1,12 +1,15 @@
 package com.moadok.data.remote
 
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -73,6 +76,22 @@ interface MoadokApi {
 
     @GET("api/parties/{id}/history")
     suspend fun partyHistory(@Path("id") id: Long): List<PartyHistoryDto>
+
+    // ---------- 프로필·회원 탈퇴 ----------
+    @GET("api/users/me")
+    suspend fun profile(): ProfileDto
+
+    @PUT("api/users/me")
+    suspend fun updateProfile(@Body body: ProfileRequest): ProfileDto
+
+    @DELETE("api/users/me")
+    suspend fun deleteAccount(): Response<Unit>
+
+    // ---------- 이미지 ----------
+    /** PNG·JPEG만 가능, 최대 5MB (서버 moadok.images.max-bytes) */
+    @Multipart
+    @POST("api/images")
+    suspend fun uploadImage(@Part file: MultipartBody.Part): ImageDto
 
     // ---------- 해지 URL ----------
     @GET("api/cancel-urls/{serviceCode}")

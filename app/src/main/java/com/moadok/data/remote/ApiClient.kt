@@ -63,6 +63,13 @@ object ApiClient {
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
+    /** 서버가 주는 상대 경로("/api/images/…")를 이미지 로딩용 전체 주소로 바꿈 */
+    fun absoluteUrl(path: String?): String? = when {
+        path.isNullOrBlank() -> null
+        path.startsWith("http://") || path.startsWith("https://") -> path
+        else -> BASE_URL.trimEnd('/') + "/" + path.trimStart('/')
+    }
+
     /** 서버 에러 응답에서 화면에 보여줄 문구를 꺼냄 */
     fun errorMessage(e: Throwable): String {
         if (e is IOException) return "서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요"
