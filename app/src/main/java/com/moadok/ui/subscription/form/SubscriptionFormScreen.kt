@@ -1,7 +1,12 @@
 package com.moadok.ui.subscription.form
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -9,7 +14,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -17,7 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.moadok.data.model.PaymentCycle
 import com.moadok.data.model.SubscriptionCategory
+import com.moadok.data.repository.ServiceIcon
 import com.moadok.di.AppContainer
+import com.moadok.ui.common.ServiceAvatar
+import com.moadok.ui.theme.MoadokColors
 import com.moadok.ui.common.ViewModelFactory
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -31,7 +44,7 @@ fun SubscriptionFormScreen(
     onSaved: () -> Unit
 ) {
     val viewModel: SubscriptionFormViewModel = viewModel(
-        factory = ViewModelFactory { SubscriptionFormViewModel(subscriptionId, appContainer.subscriptionRepository) }
+        factory = ViewModelFactory { SubscriptionFormViewModel(subscriptionId, appContainer.subscriptionRepository, appContainer.serviceIconRepository) }
     )
     val state by viewModel.uiState.collectAsState()
     val formatter = remember { DateTimeFormatter.ofPattern("yyyy.M.d") }
@@ -68,6 +81,14 @@ fun SubscriptionFormScreen(
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
+            )
+            // FN-23: 서비스 아이콘
+            IconPicker(
+                serviceName = state.serviceName,
+                selected = state.iconUrl,
+                candidates = state.iconCandidates,
+                searching = state.isSearchingIcon,
+                onSelect = viewModel::onIconSelect
             )
             Spacer(Modifier.height(12.dp))
 
@@ -253,3 +274,54 @@ private fun DatePickerField(
 
 private fun LocalDate.toEpochMillisCompat(): Long =
     this.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+
+/** 아이콘 후보 가로 목록. 맨 앞 "없음"은 이름 첫 글자 아바타 */
+@Composable
+private fun IconPicker(
+    serviceName: String,
+    selected: String?,
+    candidates: List<ServiceIcon>,
+    searching: Boolean,
+    onSelect: (String?) -> Unit
+) {
+    if (serviceName.isBlank() && selected == null) return
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("아이콘", style = MaterialTheme.typography.labelLarge)
+            if (searching) {
+                Spacer(Modifier.width(8.dp))
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        // 수정 화면에서 기존 아이콘이 후보에 없으면 맨 앞에 함께 보여줌
+        val urls = (listOfNotNull(selected) + candidates.map { it.imageUrl }).distinct()
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { IconChoice(selected == null, "아이콘 없음", { onSelect(null) }) { ServiceAvatar(serviceName.ifBlank { "?" }, null, 44.dp) } }
+            items(urls) { url ->
+                IconChoice(selected == url, "아이콘 후보", { onSelect(url) }) { ServiceAvatar(serviceName, url, 44.dp) }
+            }
+        }
+        if (!searching && candidates.isEmpty() && serviceName.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text("찾은 아이콘이 없어요. 이름 첫 글자로 표시돼요", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun IconChoice(selected: Boolean, label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(56.dp)
+            .clip(shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) MoadokColors.Brand else MoadokColors.Border, shape)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .semantics { contentDescription = if (selected) "$label, 선택됨" else label }
+    ) { content() }
+}

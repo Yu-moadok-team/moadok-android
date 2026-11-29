@@ -16,6 +16,9 @@ import com.moadok.data.repository.OfficialCancellationRepository
 import com.moadok.data.repository.PartyRepository
 import com.moadok.data.repository.SubscriptionRepository
 import com.moadok.data.repository.StatisticsRepository
+import com.moadok.data.repository.ServiceIconRepository
+import com.moadok.data.repository.NoServiceIconRepository
+import com.moadok.data.repository.RemoteServiceIconRepository
 import com.moadok.data.repository.NoStatisticsRepository
 import com.moadok.data.repository.RemoteStatisticsRepository
 import com.moadok.data.repository.mock.MockAuthRepository
@@ -61,6 +64,10 @@ class AppContainer(context: Context) {
     // FN-12: 서버 월 통계(원화 환산). Mock 빌드는 기기 계산만 사용
     val statisticsRepository: StatisticsRepository =
         if (USE_SERVER) RemoteStatisticsRepository(api) else NoStatisticsRepository
+
+    // FN-23: 서비스 아이콘 검색
+    val serviceIconRepository: ServiceIconRepository =
+        if (USE_SERVER) RemoteServiceIconRepository(api) else NoServiceIconRepository
 
     // FN-15: 서버 해지 URL 우선, 서버에 없거나 연결 실패 시 앱 내장 공식 안내 페이지
     val cancellationRepository: CancellationRepository =
