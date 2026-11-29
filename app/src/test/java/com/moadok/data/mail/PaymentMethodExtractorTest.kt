@@ -8,6 +8,7 @@ class PaymentMethodExtractorTest {
 
     private fun sample(file: String): String =
         javaClass.classLoader!!.getResource("mail-samples/$file")!!.readText(Charsets.UTF_8)
+            .replace("\r\n", "\n")   // Windows 체크아웃에서 CRLF로 바뀌어도 헤더/본문 구분 유지
             .split("\n\n", limit = 2)[1]
 
     private fun extract(text: String) = PaymentMethodExtractor.extract(text)
