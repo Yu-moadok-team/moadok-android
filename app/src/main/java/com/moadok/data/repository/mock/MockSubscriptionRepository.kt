@@ -27,6 +27,7 @@ class MockSubscriptionRepository : SubscriptionRepository {
         val sub = Subscription(
             id = UUID.randomUUID().toString(),
             serviceName = input.serviceName,
+            iconUrl = input.iconUrl,
             currencyCode = input.currencyCode,
             amount = input.amount,
             cycle = input.cycle,
@@ -47,6 +48,7 @@ class MockSubscriptionRepository : SubscriptionRepository {
         val current = getById(id) ?: return SubscriptionResult.Failure("구독을 찾을 수 없어요")
         val updated = current.copy(
             serviceName = input.serviceName,
+            iconUrl = input.iconUrl,
             currencyCode = input.currencyCode,
             amount = input.amount,
             cycle = input.cycle,

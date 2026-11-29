@@ -98,6 +98,10 @@ interface MoadokApi {
     @POST("api/images")
     suspend fun uploadImage(@Part file: MultipartBody.Part): ImageDto
 
+    /** 서비스 이름으로 아이콘 후보 조회 (최대 6개, 1~30자) */
+    @GET("api/service-icons")
+    suspend fun serviceIcons(@Query("serviceName") serviceName: String): List<ServiceIconDto>
+
     // ---------- 해지 URL ----------
     @GET("api/cancel-urls/{serviceCode}")
     suspend fun cancellationLink(

@@ -111,7 +111,7 @@ class RemoteSubscriptionRepository(private val api: MoadokApi) : SubscriptionRep
 
 private fun SubscriptionInput.toRequest() = SubscriptionRequest(
     serviceName = serviceName,
-    iconUrl = null,               // 입력 화면에 아이콘 칸이 생기면(FN-23) SubscriptionInput 에 추가
+    iconUrl = iconUrl,
     currency = currencyCode,
     amount = amount,
     billingCycle = cycle.name,
@@ -124,7 +124,7 @@ private fun SubscriptionInput.toRequest() = SubscriptionRequest(
 
 private fun SubscriptionInput.toBatchItem() = SubscriptionBatchItem(
     serviceName = serviceName,
-    iconUrl = null,
+    iconUrl = iconUrl,
     currency = currencyCode,
     amount = amount,
     billingCycle = cycle.name,

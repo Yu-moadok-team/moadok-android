@@ -148,6 +148,10 @@ data class ProfileDto(val name: String?, val imageUrl: String?)
 // ---------- 이미지 (/api/images) ----------
 data class ImageDto(val id: String, val imageUrl: String)
 
+// ---------- 서비스 아이콘 (/api/service-icons) ----------
+/** verified: 지원 서비스의 확인된 아이콘이면 true (자동 선택), 이름 검색 결과면 false */
+data class ServiceIconDto(val imageUrl: String, val sourceUrl: String, val verified: Boolean?)
+
 // ---------- 해지 URL (/api/cancel-urls) ----------
 /** cancellationUrl: 서버에 등록되지 않은 서비스면 null */
 data class CancellationLinkDto(val serviceCode: String, val serviceName: String, val cancellationUrl: String?)

@@ -9,6 +9,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,24 +66,45 @@ private fun avatarStyleFor(serviceName: String): AvatarStyle {
 }
 
 @Composable
-fun ServiceAvatar(subscription: Subscription, size: Dp = 32.dp) {
-    val style = avatarStyleFor(subscription.serviceName)
+fun ServiceAvatar(subscription: Subscription, size: Dp = 32.dp) =
+    ServiceAvatar(subscription.serviceName, subscription.iconUrl, size)
+
+/**
+ * FN-23: iconUrl(https)이 있으면 실제 아이콘, 불러오는 중이거나 실패하면 이름 첫 글자 아바타.
+ * 투명 배경 로고가 색 배경과 겹치지 않게, 아이콘을 불러오면 흰 배경으로 바꿉니다.
+ */
+@Composable
+fun ServiceAvatar(serviceName: String, iconUrl: String?, size: Dp = 32.dp) {
+    val style = avatarStyleFor(serviceName)
     val shape = RoundedCornerShape(size * 0.3f)
+    val url = iconUrl?.takeIf { it.startsWith("https://") }
+    var loaded by remember(url) { mutableStateOf(false) }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size)
             .clip(shape)
-            .background(style.background)
+            .background(if (loaded) Color.White else style.background)
             .border(1.dp, style.content.copy(alpha = 0.15f), shape)
-            .semantics { contentDescription = "${subscription.serviceName} 아이콘" }
+            .semantics { contentDescription = "$serviceName 아이콘" }
     ) {
-        Text(
-            style.glyph,
-            color = style.content,
-            fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.4f).sp
-        )
+        if (!loaded) {
+            Text(
+                style.glyph,
+                color = style.content,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.4f).sp
+            )
+        }
+        if (url != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                onState = { loaded = it is AsyncImagePainter.State.Success },
+                modifier = Modifier.fillMaxSize().padding(size * 0.12f)
+            )
+        }
     }
 }
 
