@@ -53,7 +53,7 @@ fun HomeScreen(
     hasUnreadNotification: Boolean = false
 ) {
     val viewModel: HomeViewModel = viewModel(factory = ViewModelFactory {
-        HomeViewModel(appContainer.authRepository, appContainer.subscriptionRepository)
+        HomeViewModel(appContainer.authRepository, appContainer.subscriptionRepository, appContainer.statisticsRepository)
     })
     val state by viewModel.uiState.collectAsState()
 
@@ -84,7 +84,7 @@ fun HomeScreen(
                     CurrencyPicker(state.currencies, state.currency, viewModel::selectCurrency)
                     Spacer(Modifier.height(12.dp))
                 }
-                HomeSummaryCard(state.summary)
+                HomeSummaryCard(state.summary, state.converted, state.unconvertedCount)
             }
         }
 
@@ -198,7 +198,7 @@ private fun HomeHeader(userName: String, hasUnread: Boolean, onNotificationClick
 }
 
 @Composable
-private fun HomeSummaryCard(summary: SpendingSummary) {
+private fun HomeSummaryCard(summary: SpendingSummary, converted: Boolean = false, unconvertedCount: Int = 0) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -223,6 +223,23 @@ private fun HomeSummaryCard(summary: SpendingSummary) {
             fontWeight = FontWeight.ExtraBold,
             color = TextPrimary
         )
+        // FN-12: 서버가 외화 결제를 결제 당일 환율로 원화 환산한 경우
+        if (converted) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "외화 결제는 결제일 환율로 환산한 금액이에요 (참고용)",
+                fontSize = 12.sp,
+                color = TextSecondary
+            )
+        }
+        if (unconvertedCount > 0) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "환율을 불러오지 못한 결제 ${unconvertedCount}건은 합계에서 빠졌어요",
+                fontSize = 12.sp,
+                color = TextSecondary
+            )
+        }
         Spacer(Modifier.height(20.dp))
         HorizontalDivider(color = Border)
 
