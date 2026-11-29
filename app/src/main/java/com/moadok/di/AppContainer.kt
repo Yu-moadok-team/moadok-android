@@ -18,6 +18,7 @@ import com.moadok.data.repository.SubscriptionRepository
 import com.moadok.data.repository.mock.MockAuthRepository
 import com.moadok.data.repository.mock.MockSubscriptionRepository
 import com.moadok.data.repository.remote.RemoteAuthRepository
+import com.moadok.data.repository.remote.RemoteCancellationRepository
 import com.moadok.data.repository.remote.RemotePartyRepository
 import com.moadok.data.repository.remote.RemoteSubscriptionRepository
 import com.moadok.data.session.SessionManager
@@ -54,7 +55,10 @@ class AppContainer(context: Context) {
     )
     val partyRepository: PartyRepository = if (USE_SERVER) remoteParties else MockPartyRepository()
 
-    val cancellationRepository: CancellationRepository = OfficialCancellationRepository()
+    // FN-15: 서버 해지 URL 우선, 서버에 없거나 연결 실패 시 앱 내장 공식 안내 페이지
+    val cancellationRepository: CancellationRepository =
+        if (USE_SERVER) RemoteCancellationRepository(api, OfficialCancellationRepository())
+        else OfficialCancellationRepository()
     val googleSignInClient: GoogleSignInClient by lazy { GoogleSignInClient() }
     val mailAuthManager: MailAuthManager by lazy { MailAuthManager(context) }
     val paymentMailSearcher: PaymentMailSearcher by lazy { PaymentMailSearcher(mailAuthManager) }
