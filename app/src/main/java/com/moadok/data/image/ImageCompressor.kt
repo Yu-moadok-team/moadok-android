@@ -4,8 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
+import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -51,6 +53,33 @@ object ImageCompressor {
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: return null
+        // BitmapFactory 는 EXIF 회전을 무시하므로(세로 사진이 눕는 문제) 직접 회전하고,
+        // inSampleSize 는 2의 거듭제곱이라 남은 크기도 여기서 maxSide 에 맞춤
+        val orientation = context.contentResolver.openInputStream(uri)?.use {
+            ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } ?: ExifInterface.ORIENTATION_NORMAL
+        val (degrees, mirror) = transformFor(orientation)
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(decoded.width, decoded.height))
+        if (degrees == 0f && !mirror && scale == 1f) return decoded
+        val matrix = Matrix().apply {
+            postScale(if (mirror) -scale else scale, scale)
+            postRotate(degrees)
+        }
+        return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            .also { if (it !== decoded) decoded.recycle() }
+    }
+
+    /** EXIF 방향 → (시계 방향 회전 각도, 좌우 반전 여부). 좌우 반전 후 회전 순서 */
+    internal fun transformFor(orientation: Int): Pair<Float, Boolean> = when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> 90f to false
+        ExifInterface.ORIENTATION_ROTATE_180 -> 180f to false
+        ExifInterface.ORIENTATION_ROTATE_270 -> 270f to false
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0f to true
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180f to true
+        ExifInterface.ORIENTATION_TRANSPOSE -> 270f to true
+        ExifInterface.ORIENTATION_TRANSVERSE -> 90f to true
+        else -> 0f to false
     }
 }

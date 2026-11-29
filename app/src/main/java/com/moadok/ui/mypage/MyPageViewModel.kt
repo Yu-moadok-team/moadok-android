@@ -37,8 +37,12 @@ class MyPageViewModel(
     /** FN-20: image 는 ImageCompressor 로 변환한 JPEG. null 이면 기존 사진 유지 */
     fun saveProfile(name: String, image: ByteArray?, removeImage: Boolean, onSaved: () -> Unit) {
         val trimmed = name.trim()
-        if (trimmed.isEmpty() || trimmed.length > 20) {
-            _message.value = "이름은 1~20자로 입력해 주세요"
+        if (trimmed.isEmpty()) {
+            _message.value = "이름을 입력해 주세요"   // FN-20 명세 문구
+            return
+        }
+        if (trimmed.length > 20) {
+            _message.value = "이름은 20자 이하로 입력해 주세요"
             return
         }
         if (_busy.value) return

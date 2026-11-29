@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -162,13 +163,16 @@ fun MyPageScreen(
             onDismissRequest = { if (!busy) showDeleteDialog = false },
             title = { Text("정말 탈퇴하시겠어요?") },
             text = {
-                Text("등록한 구독, 결제 내역, 파티, 프로필이 모두 삭제되고 되돌릴 수 없어요. 예약된 결제 알림도 취소돼요.")
+                // FN-21 명세 문구
+                Text("모든 구독 정보가 삭제되며 되돌릴 수 없어요")
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.deleteAccount {
                             showDeleteDialog = false
+                            // FN-21: 로그인 화면(SCR-01)으로 이동하며 완료 안내
+                            Toast.makeText(context, "탈퇴가 완료됐어요", Toast.LENGTH_SHORT).show()
                             onLoggedOut()
                         }
                     },
@@ -211,6 +215,7 @@ private fun ProfileEditDialog(
     onSave: (name: String, picked: Uri?, removeImage: Boolean) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
+    var nameError by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Uri?>(null) }
     var removeImage by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -238,9 +243,11 @@ private fun ProfileEditDialog(
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { if (it.length <= 20) name = it },
+                    onValueChange = { if (it.length <= 20) { name = it; nameError = false } },
                     label = { Text("이름") },
-                    supportingText = { Text("${name.length}/20") },
+                    // FN-20 명세: 이름 공백이면 "이름을 입력해 주세요"
+                    isError = nameError,
+                    supportingText = { Text(if (nameError) "이름을 입력해 주세요" else "${name.length}/20") },
                     singleLine = true,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
@@ -248,7 +255,9 @@ private fun ProfileEditDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name, picked, removeImage) }, enabled = !busy && name.isNotBlank()) {
+            TextButton(onClick = {
+                if (name.isBlank()) nameError = true else onSave(name, picked, removeImage)
+            }, enabled = !busy) {
                 Text(if (busy) "저장 중…" else "저장")
             }
         },
