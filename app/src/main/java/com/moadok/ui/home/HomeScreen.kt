@@ -56,6 +56,10 @@ fun HomeScreen(
         HomeViewModel(appContainer.authRepository, appContainer.subscriptionRepository, appContainer.statisticsRepository)
     })
     val state by viewModel.uiState.collectAsState()
+    // FN-19: 요약 카드의 순수 지출. 둘 다 서버 원화 기준일 때만 사용하고, 아니면 기존처럼 총 지출 표시
+    val net by netSpendingViewModel(appContainer).netSpending.collectAsState()
+    val netAmount = net.netFor(state.summary.currencyCode)
+        ?.takeIf { net.converted && state.fromServer } ?: state.summary.total
 
     var isUpcomingExpanded by remember { mutableStateOf(false) }
     val displayPayments = if (isUpcomingExpanded) state.upcomingPayments else state.upcomingPayments.take(3)
@@ -84,7 +88,7 @@ fun HomeScreen(
                     CurrencyPicker(state.currencies, state.currency, viewModel::selectCurrency)
                     Spacer(Modifier.height(12.dp))
                 }
-                HomeSummaryCard(state.summary, state.converted, state.unconvertedCount)
+                HomeSummaryCard(state.summary, netAmount, state.converted, state.unconvertedCount)
             }
         }
 
@@ -198,7 +202,7 @@ private fun HomeHeader(userName: String, hasUnread: Boolean, onNotificationClick
 }
 
 @Composable
-private fun HomeSummaryCard(summary: SpendingSummary, converted: Boolean = false, unconvertedCount: Int = 0) {
+private fun HomeSummaryCard(summary: SpendingSummary, netAmount: Long, converted: Boolean = false, unconvertedCount: Int = 0) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -243,7 +247,7 @@ private fun HomeSummaryCard(summary: SpendingSummary, converted: Boolean = false
         Spacer(Modifier.height(20.dp))
         HorizontalDivider(color = Border)
 
-        // TODO: 파티 정산(5주차) 연동 전까지는 총 지출과 같은 값을 표시
+        // FN-19: 본인 결제 합계 − 받을 금액 + 보낼 금액 (파티가 없으면 총 지출과 같음)
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "파티 정산 반영 순수 지출",
@@ -252,7 +256,7 @@ private fun HomeSummaryCard(summary: SpendingSummary, converted: Boolean = false
                 color = TextPrimary
             )
             Text(
-                money(summary.total, summary.currencyCode),
+                money(netAmount, summary.currencyCode),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = Brand

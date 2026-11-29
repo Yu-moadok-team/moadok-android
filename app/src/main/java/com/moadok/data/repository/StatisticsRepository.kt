@@ -3,7 +3,10 @@ package com.moadok.data.repository
 import com.moadok.data.model.SubscriptionCategory
 import com.moadok.data.remote.MoadokApi
 import com.moadok.data.remote.MonthlyStatisticsDto
+import com.moadok.data.model.Subscription
 import com.moadok.domain.CategoryShare
+import com.moadok.domain.PaymentCalculator
+import com.moadok.domain.SpendingSummary
 import kotlinx.coroutines.CancellationException
 import java.time.YearMonth
 
@@ -17,8 +20,32 @@ data class MonthlyStatistics(
     /** 외화 결제를 환산한 금액이 포함됨 → 화면에 "환산 금액(참고용)" 표시 */
     val converted: Boolean,
     /** 환율을 구하지 못해 합계에서 빠진 결제 건수 */
-    val unconvertedCount: Int
+    val unconvertedCount: Int,
+    /** 구독 id → 이번 달 결제 내역 (순수 지출의 파티 정산 환산용) */
+    val bySubscription: Map<String, SubscriptionMonthly> = emptyMap()
 )
+
+/** 한 구독의 이번 달 결제: 횟수, 원래 통화 합계, 원화 합계 */
+data class SubscriptionMonthly(val paymentCount: Int, val amount: Long, val krwAmount: Long)
+
+/**
+ * 서버 통계(원화)를 화면용 요약으로 변환. 구독 수·남은 결제 건수는 통화와 무관하게 기기에서 셈.
+ * 홈(SCR-03)과 구독 탭(SCR-04)이 같은 숫자를 보여주도록 공용으로 사용
+ */
+fun MonthlyStatistics.toSummary(subscriptions: List<Subscription>): SpendingSummary {
+    val currencies = subscriptions.map { it.currencyCode }.distinct().ifEmpty { listOf("KRW") }
+    val perCurrency = currencies.map { PaymentCalculator.summary(subscriptions, month, it) }
+    return SpendingSummary(
+        month = month,
+        currencyCode = "KRW",
+        total = total,
+        subscriptionCount = perCurrency.sumOf { it.subscriptionCount },
+        previousTotal = previousTotal,
+        changePercent = changePercent,
+        categories = categories,
+        remainingPayments = perCurrency.sumOf { it.remainingPayments }
+    )
+}
 
 interface StatisticsRepository {
     /** 서버 통계. 서버 미연동·연결 실패면 null → 화면은 기기 계산(통화별)으로 대체 */
@@ -54,6 +81,9 @@ internal fun MonthlyStatisticsDto.toModel(month: YearMonth): MonthlyStatistics? 
             CategoryShare(category, stat?.amount ?: 0, (stat?.count ?: 0).toInt())
         },
         converted = converted == true,
-        unconvertedCount = unconvertedCount ?: 0
+        unconvertedCount = unconvertedCount ?: 0,
+        bySubscription = subscriptions.orEmpty().associate {
+            it.subscriptionId.toString() to SubscriptionMonthly(it.paymentCount, it.amount, it.krwAmount)
+        }
     )
 }

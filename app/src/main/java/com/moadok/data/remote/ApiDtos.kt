@@ -124,9 +124,20 @@ data class MonthlyStatisticsDto(
     val changeRate: Double?,
     val converted: Boolean?,
     val unconvertedCount: Int?,
-    val categories: List<CategoryStatDto>
+    val categories: List<CategoryStatDto>,
+    /** 이번 달 결제가 있는 구독별 내역 (순수 지출의 파티 정산 환산용). 구버전 서버는 null */
+    val subscriptions: List<SubscriptionStatDto>? = null
 )
 data class CategoryStatDto(val category: String, val amount: Long, val count: Long)
+data class SubscriptionStatDto(
+    val subscriptionId: Long,
+    val currency: String?,
+    val paymentCount: Int,
+    /** 원래 통화 합계 */
+    val amount: Long,
+    /** 결제일 환율로 환산한 원화 합계 */
+    val krwAmount: Long
+)
 
 // ---------- 프로필·회원 탈퇴 (/api/users/me) ----------
 /** imageId: POST /api/images 로 받은 id. null 이면 사진 없음 */

@@ -63,7 +63,7 @@ private fun formatDate(value: Any?): String =
 @Composable
 fun SubscriptionListScreen(appContainer: AppContainer, onItemClick: (String) -> Unit, onAddClick: () -> Unit) {
     val viewModel: SubscriptionListViewModel = viewModel(factory = ViewModelFactory {
-        SubscriptionListViewModel(appContainer.subscriptionRepository)
+        SubscriptionListViewModel(appContainer.subscriptionRepository, appContainer.statisticsRepository)
     })
     val state by viewModel.uiState.collectAsState()
 
@@ -120,6 +120,14 @@ fun SubscriptionListScreen(appContainer: AppContainer, onItemClick: (String) -> 
                         Spacer(Modifier.height(8.dp))
                     }
                     SpendingCard(state.summary)
+                    if (state.converted) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "외화 결제는 결제일 환율로 환산한 금액이에요 (참고용)",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 

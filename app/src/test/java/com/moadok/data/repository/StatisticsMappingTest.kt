@@ -3,6 +3,7 @@ package com.moadok.data.repository
 import com.moadok.data.model.SubscriptionCategory
 import com.moadok.data.remote.CategoryStatDto
 import com.moadok.data.remote.MonthlyStatisticsDto
+import com.moadok.data.remote.SubscriptionStatDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,7 +18,8 @@ class StatisticsMappingTest {
         val dto = MonthlyStatisticsDto(
             yearMonth = "2026-12", currency = "KRW", totalAmount = 30_000, previousAmount = 28_000,
             changeRate = 7.14, converted = true, unconvertedCount = 0,
-            categories = listOf(CategoryStatDto("AI", 29_000, 1), CategoryStatDto("VIDEO", 1_000, 1))
+            categories = listOf(CategoryStatDto("AI", 29_000, 1), CategoryStatDto("VIDEO", 1_000, 1)),
+            subscriptions = listOf(SubscriptionStatDto(10, "USD", 1, 20, 29_000))
         )
         val model = dto.toModel(month)!!
 
@@ -27,6 +29,7 @@ class StatisticsMappingTest {
         assertEquals(SubscriptionCategory.entries.size, model.categories.size)
         assertEquals(29_000, model.categories.first { it.category == SubscriptionCategory.AI }.amount)
         assertEquals(0, model.categories.first { it.category == SubscriptionCategory.GAME }.amount)
+        assertEquals(SubscriptionMonthly(1, 20, 29_000), model.bySubscription["10"])
     }
 
     @Test
