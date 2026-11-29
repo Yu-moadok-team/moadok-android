@@ -52,7 +52,7 @@ fun MyPageScreen(
 
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var showEditDialog by remember { mutableStateOf(false) }
+    var showEditSheet by remember { mutableStateOf(false) }
     val user by viewModel.user.collectAsState()
     val busy by viewModel.busy.collectAsState()
     val message by viewModel.message.collectAsState()
@@ -89,7 +89,7 @@ fun MyPageScreen(
             // FN-20: 프로필 (눌러서 수정)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable { showEditDialog = true }.padding(vertical = 4.dp)
+                modifier = Modifier.fillMaxWidth().clickable { showEditSheet = true }.padding(vertical = 4.dp)
             ) {
                 ProfileAvatar(user?.profileImageUrl, user?.name, 56.dp)
                 Spacer(Modifier.width(16.dp))
@@ -186,28 +186,29 @@ fun MyPageScreen(
         )
     }
 
-    if (showEditDialog) {
-        ProfileEditDialog(
+    if (showEditSheet) {
+        ProfileEditSheet(
             initialName = user?.name.orEmpty(),
             currentImageUrl = user?.profileImageUrl,
             busy = busy,
-            onDismiss = { showEditDialog = false },
+            onDismiss = { showEditSheet = false },
             onSave = { name, picked, removeImage ->
                 if (picked == null) {
-                    viewModel.saveProfile(name, null, removeImage) { showEditDialog = false }
+                    viewModel.saveProfile(name, null, removeImage) { showEditSheet = false }
                 } else scope.launch {
                     // 서버 조건(PNG·JPEG, 5MB 이하)에 맞게 변환한 뒤 업로드
                     val bytes = ImageCompressor.toJpeg(context.applicationContext, picked)
                     if (bytes == null) viewModel.showMessage("사진을 불러오지 못했어요. 다른 사진을 골라 주세요")
-                    else viewModel.saveProfile(name, bytes, removeImage = false) { showEditDialog = false }
+                    else viewModel.saveProfile(name, bytes, removeImage = false) { showEditSheet = false }
                 }
             }
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProfileEditDialog(
+private fun ProfileEditSheet(
     initialName: String,
     currentImageUrl: String?,
     busy: Boolean,
@@ -226,43 +227,55 @@ private fun ProfileEditDialog(
     }
     val preview: Any? = picked ?: currentImageUrl.takeUnless { removeImage }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("프로필 수정") },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                ProfileAvatar(preview, name, 80.dp)
-                Row {
-                    TextButton(onClick = {
-                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }, enabled = !busy) { Text("사진 선택") }
-                    if (preview != null) {
-                        TextButton(onClick = { picked = null; removeImage = true }, enabled = !busy) { Text("사진 삭제") }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { if (it.length <= 20) { name = it; nameError = false } },
-                    label = { Text("이름") },
-                    // FN-20 명세: 이름 공백이면 "이름을 입력해 주세요"
-                    isError = nameError,
-                    supportingText = { Text(if (nameError) "이름을 입력해 주세요" else "${name.length}/20") },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (name.isBlank()) nameError = true else onSave(name, picked, removeImage)
-            }, enabled = !busy) {
-                Text(if (busy) "저장 중…" else "저장")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("취소") } }
+    // FN-20 명세: 프로필 수정 바텀시트 (저장 중에는 끌어서 닫히지 않게)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { !busy }
     )
+    ModalBottomSheet(
+        onDismissRequest = { if (!busy) onDismiss() },
+        sheetState = sheetState
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp)
+                .imePadding()
+        ) {
+            Text("프로필 수정", style = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(20.dp))
+            ProfileAvatar(preview, name, 88.dp)
+            Row {
+                TextButton(onClick = {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }, enabled = !busy) { Text("사진 선택") }
+                if (preview != null) {
+                    TextButton(onClick = { picked = null; removeImage = true }, enabled = !busy) { Text("사진 삭제") }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = name,
+                onValueChange = { if (it.length <= 20) { name = it; nameError = false } },
+                label = { Text("이름") },
+                // FN-20 명세: 이름 공백이면 "이름을 입력해 주세요"
+                isError = nameError,
+                supportingText = { Text(if (nameError) "이름을 입력해 주세요" else "${name.length}/20") },
+                singleLine = true,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { if (name.isBlank()) nameError = true else onSave(name, picked, removeImage) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) { Text(if (busy) "저장 중…" else "저장") }
+            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("취소") }
+        }
+    }
 }
 
 /** image: 서버 이미지 주소(String) 또는 방금 고른 사진(Uri). 없으면 이름 첫 글자 */
