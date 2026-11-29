@@ -113,6 +113,21 @@ data class PartyHistoryDto(
     val changedAt: String
 )
 
+// ---------- 월 통계 (/api/statistics/monthly) ----------
+/** 모든 금액은 원화. 외화는 서버가 결제 당일 환율로 환산 (converted=true 면 환산 금액 포함) */
+data class MonthlyStatisticsDto(
+    val yearMonth: String,
+    val currency: String?,
+    val totalAmount: Long,
+    val previousAmount: Long?,
+    /** 전월 대비 증감률(%). 전월 지출이 0이면 null */
+    val changeRate: Double?,
+    val converted: Boolean?,
+    val unconvertedCount: Int?,
+    val categories: List<CategoryStatDto>
+)
+data class CategoryStatDto(val category: String, val amount: Long, val count: Long)
+
 // ---------- 프로필·회원 탈퇴 (/api/users/me) ----------
 /** imageId: POST /api/images 로 받은 id. null 이면 사진 없음 */
 data class ProfileRequest(val name: String, val imageId: String?)

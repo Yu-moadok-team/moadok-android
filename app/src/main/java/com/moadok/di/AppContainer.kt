@@ -15,6 +15,9 @@ import com.moadok.data.repository.NotifyingSubscriptionRepository
 import com.moadok.data.repository.OfficialCancellationRepository
 import com.moadok.data.repository.PartyRepository
 import com.moadok.data.repository.SubscriptionRepository
+import com.moadok.data.repository.StatisticsRepository
+import com.moadok.data.repository.NoStatisticsRepository
+import com.moadok.data.repository.RemoteStatisticsRepository
 import com.moadok.data.repository.mock.MockAuthRepository
 import com.moadok.data.repository.mock.MockSubscriptionRepository
 import com.moadok.data.repository.remote.RemoteAuthRepository
@@ -54,6 +57,10 @@ class AppContainer(context: Context) {
         paymentAlertScheduler
     )
     val partyRepository: PartyRepository = if (USE_SERVER) remoteParties else MockPartyRepository()
+
+    // FN-12: 서버 월 통계(원화 환산). Mock 빌드는 기기 계산만 사용
+    val statisticsRepository: StatisticsRepository =
+        if (USE_SERVER) RemoteStatisticsRepository(api) else NoStatisticsRepository
 
     // FN-15: 서버 해지 URL 우선, 서버에 없거나 연결 실패 시 앱 내장 공식 안내 페이지
     val cancellationRepository: CancellationRepository =

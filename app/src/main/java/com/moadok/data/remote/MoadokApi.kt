@@ -77,6 +77,11 @@ interface MoadokApi {
     @GET("api/parties/{id}/history")
     suspend fun partyHistory(@Path("id") id: Long): List<PartyHistoryDto>
 
+    // ---------- 통계 ----------
+    /** yearMonth: "2026-11" */
+    @GET("api/statistics/monthly")
+    suspend fun monthlyStatistics(@Query("yearMonth") yearMonth: String): MonthlyStatisticsDto
+
     // ---------- 프로필·회원 탈퇴 ----------
     @GET("api/users/me")
     suspend fun profile(): ProfileDto
