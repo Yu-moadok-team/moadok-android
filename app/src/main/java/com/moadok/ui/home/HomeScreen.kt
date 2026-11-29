@@ -25,6 +25,7 @@ import com.moadok.data.model.Subscription
 import com.moadok.data.repository.mock.MockSubscriptionRepository
 import com.moadok.di.AppContainer
 import com.moadok.domain.SpendingSummary
+import com.moadok.domain.SubscriptionStatusCounts
 import com.moadok.ui.common.CategoryChart
 import com.moadok.ui.common.CurrencyPicker
 import com.moadok.ui.common.ServiceAvatar
@@ -88,7 +89,7 @@ fun HomeScreen(
                     CurrencyPicker(state.currencies, state.currency, viewModel::selectCurrency)
                     Spacer(Modifier.height(12.dp))
                 }
-                HomeSummaryCard(state.summary, netAmount, state.converted, state.unconvertedCount)
+                HomeSummaryCard(state.summary, state.counts, netAmount, state.converted, state.unconvertedCount)
             }
         }
 
@@ -202,7 +203,13 @@ private fun HomeHeader(userName: String, hasUnread: Boolean, onNotificationClick
 }
 
 @Composable
-private fun HomeSummaryCard(summary: SpendingSummary, netAmount: Long, converted: Boolean = false, unconvertedCount: Int = 0) {
+private fun HomeSummaryCard(
+    summary: SpendingSummary,
+    counts: SubscriptionStatusCounts,
+    netAmount: Long,
+    converted: Boolean = false,
+    unconvertedCount: Int = 0
+) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -265,15 +272,23 @@ private fun HomeSummaryCard(summary: SpendingSummary, netAmount: Long, converted
         HorizontalDivider(color = Border)
         Spacer(Modifier.height(16.dp))
 
+        // 구독 상태: 현재 구독 중(연간 포함 전체) = 이번 달 결제됨 + 결제 예정
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            StatCell("${summary.subscriptionCount}", "구독 중", Modifier.weight(1f).padding(end = 12.dp))
+            StatCell("${counts.active}", "현재 구독 중", Modifier.weight(1f).padding(end = 12.dp))
             VerticalDivider(color = Border)
-            StatCell("${summary.remainingPayments}", "남은 결제", Modifier.weight(1f).padding(horizontal = 12.dp))
+            StatCell("${counts.paidThisMonth}", "이번 달 결제됨", Modifier.weight(1f).padding(horizontal = 12.dp))
             VerticalDivider(color = Border)
-            StatCell(
+            StatCell("${counts.upcoming}", "결제 예정", Modifier.weight(1f).padding(start = 12.dp))
+        }
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider(color = Border)
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("지난달 지출", modifier = Modifier.weight(1f), fontSize = 14.sp, color = TextSecondary)
+            Text(
                 money(summary.previousTotal, summary.currencyCode),
-                "지난달 지출",
-                Modifier.weight(1.3f).padding(start = 12.dp)
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
             )
         }
     }

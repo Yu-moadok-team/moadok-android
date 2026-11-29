@@ -27,8 +27,32 @@ data class SpendingSummary(
     val remainingPayments: Int = 0
 )
 
+/**
+ * 홈 요약 카드의 구독 상태 개수 (통화와 무관)
+ * - active: 현재 구독 중인 모든 서비스 수 (연간·주간 포함, 해지 제외)
+ * - paidThisMonth: 그중 이번 달에 이미 결제된 구독 수
+ * - upcoming: 나머지 = active − paidThisMonth (이번 달에 결제일이 없는 연간 구독도 여기 포함)
+ */
+data class SubscriptionStatusCounts(val active: Int, val paidThisMonth: Int) {
+    val upcoming: Int get() = active - paidThisMonth
+}
+
 /** Pure calculations: no mail parsing, payment-history writes or FX conversion in FE1. */
 object PaymentCalculator {
+    /**
+     * "결제됨" = 이번 달 1일부터 어제까지 결제일이 지났거나, 오늘까지 실제 결제 내역이 기록된 구독.
+     * 오늘이 결제일인데 아직 기록이 없으면 결제 예정으로 봄 (서버 스케줄러도 결제일이 지난 뒤 기록함).
+     * 한 달에 여러 번 결제하는 주간 구독은 한 번이라도 결제됐으면 결제됨으로 셈.
+     */
+    fun statusCounts(subscriptions: List<Subscription>, today: LocalDate): SubscriptionStatusCounts {
+        val active = subscriptions.filter { it.status == SubscriptionStatus.ACTIVE }
+        val monthStart = today.withDayOfMonth(1)
+        val paid = active.count { sub ->
+            occurrences(sub, monthStart, today).any { it.completed || it.date.isBefore(today) }
+        }
+        return SubscriptionStatusCounts(active.size, paid)
+    }
+
     fun weekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
 
     fun calendarDays(focus: LocalDate, monthly: Boolean): List<LocalDate> {

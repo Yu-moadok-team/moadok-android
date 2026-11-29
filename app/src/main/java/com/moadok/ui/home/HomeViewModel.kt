@@ -11,6 +11,7 @@ import com.moadok.data.repository.toSummary
 import com.moadok.domain.CategoryMetric
 import com.moadok.domain.PaymentCalculator
 import com.moadok.domain.SpendingSummary
+import com.moadok.domain.SubscriptionStatusCounts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import java.time.LocalDate
@@ -31,7 +32,9 @@ data class HomeUiState(
     /** 환율을 구하지 못해 합계에서 빠진 결제 건수 */
     val unconvertedCount: Int = 0,
     /** 요약이 서버 통계(원화)에서 왔으면 true. 순수 지출도 같은 기준일 때만 함께 표시 */
-    val fromServer: Boolean = false
+    val fromServer: Boolean = false,
+    /** 현재 구독 중 / 이번 달 결제됨 / 결제 예정 개수 (모든 통화의 구독 기준) */
+    val counts: SubscriptionStatusCounts = SubscriptionStatusCounts(0, 0)
 )
 
 class HomeViewModel(
@@ -59,17 +62,18 @@ class HomeViewModel(
                 UpcomingPayment(it.subscription.copy(nextPaymentDate = it.date), ChronoUnit.DAYS.between(today, it.date) in 0..3)
             }
         val userName = authRepository.currentUser()?.name ?: "회원"
+        val counts = PaymentCalculator.statusCounts(list, today)
 
         if (stats != null && stats.month == selectedMonth) {
             // 서버: 모든 통화를 원화로 합산 (구독 탭과 같은 계산)
             val summary = stats.toSummary(list)
             HomeUiState(userName, upcoming, selectedMonth, "KRW", listOf("KRW"), selectedMetric, summary,
-                stats.converted, stats.unconvertedCount, fromServer = true)
+                stats.converted, stats.unconvertedCount, fromServer = true, counts = counts)
         } else {
             // 서버 통계가 없으면 기존처럼 통화별로 기기에서 계산
             val selectedCurrency = requestedCurrency.takeIf { it in currencies } ?: currencies.first()
             HomeUiState(userName, upcoming, selectedMonth, selectedCurrency, currencies, selectedMetric,
-                PaymentCalculator.summary(list, selectedMonth, selectedCurrency))
+                PaymentCalculator.summary(list, selectedMonth, selectedCurrency), counts = counts)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
