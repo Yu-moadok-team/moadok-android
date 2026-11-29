@@ -1,0 +1,56 @@
+package com.moadok.data.image
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+
+/**
+ * 사진 선택기에서 고른 이미지를 서버 업로드 조건(PNG·JPEG, 최대 5MB)에 맞게 변환합니다.
+ * HEIC·WebP 등도 디코딩한 뒤 긴 변 [maxSide]px 이하의 JPEG 로 다시 저장합니다.
+ */
+object ImageCompressor {
+    private const val MAX_BYTES = 5 * 1024 * 1024
+
+    suspend fun toJpeg(context: Context, uri: Uri, maxSide: Int = 1024): ByteArray? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bitmap = decode(context, uri, maxSide) ?: return@runCatching null
+            var quality = 90
+            var bytes: ByteArray
+            do {
+                bytes = ByteArrayOutputStream().use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    out.toByteArray()
+                }
+                quality -= 15
+            } while (bytes.size > MAX_BYTES && quality > 30)
+            bitmap.recycle()
+            bytes.takeIf { it.size <= MAX_BYTES }
+        }.getOrNull()
+    }
+
+    private fun decode(context: Context, uri: Uri, maxSide: Int): Bitmap? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // ImageDecoder 는 EXIF 회전도 반영해 줌
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val (w, h) = info.size.width to info.size.height
+                val scale = minOf(1f, maxSide.toFloat() / maxOf(w, h))
+                decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        }
+        // Android 8.x: 크기만 먼저 읽어 축소 비율을 정한 뒤 디코딩
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }
+}

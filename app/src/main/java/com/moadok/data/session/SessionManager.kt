@@ -57,6 +57,17 @@ class SessionManager(context: Context) {
             .apply()
     }
 
+    /** 프로필 조회·수정 후 화면에 보일 이름과 사진 경로 갱신 */
+    fun updateName(name: String) {
+        prefs.edit().putString(KEY_NAME, name).apply()
+    }
+
+    fun saveProfileImage(path: String?) {
+        prefs.edit().putString(KEY_IMAGE, path).apply()
+    }
+
+    fun profileImage(): String? = prefs.getString(KEY_IMAGE, null)
+
     fun restoreUser(): Triple<String, String, String>? {
         val id = prefs.getString(KEY_USER_ID, null) ?: return null
         val email = prefs.getString(KEY_EMAIL, null) ?: return null
@@ -78,6 +89,7 @@ class SessionManager(context: Context) {
         private const val KEY_EMAIL = "email"
         private const val KEY_NAME = "name"
         private const val KEY_PROVIDER = "provider"
+        private const val KEY_IMAGE = "profile_image"
         private const val MOCK_TOKEN = "MOCK_TOKEN"
     }
 }

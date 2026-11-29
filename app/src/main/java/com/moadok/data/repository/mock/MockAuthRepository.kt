@@ -81,4 +81,22 @@ class MockAuthRepository(private val session: SessionManager) : AuthRepository {
     }
 
     override fun currentUser(): User? = cachedUser
+
+    override suspend fun updateProfile(name: String, image: ByteArray?, removeImage: Boolean): AuthResult {
+        delay(300)
+        // Mock 은 사진을 저장할 곳이 없어 이름만 바꿉니다
+        val user = cachedUser?.copy(name = name) ?: return AuthResult.Failure("로그인 정보가 없어요")
+        cachedUser = user
+        registeredUsers[user.email]?.let { registeredUsers[user.email] = it.first to user }
+        session.updateName(name)
+        return AuthResult.Success(user)
+    }
+
+    override suspend fun deleteAccount(): Result<Unit> {
+        delay(300)
+        cachedUser?.let { registeredUsers.remove(it.email) }
+        cachedUser = null
+        session.clear()
+        return Result.success(Unit)
+    }
 }

@@ -113,6 +113,15 @@ data class PartyHistoryDto(
     val changedAt: String
 )
 
+// ---------- 프로필·회원 탈퇴 (/api/users/me) ----------
+/** imageId: POST /api/images 로 받은 id. null 이면 사진 없음 */
+data class ProfileRequest(val name: String, val imageId: String?)
+/** imageUrl: "/api/images/{id}" 형태의 서버 상대 경로 */
+data class ProfileDto(val name: String?, val imageUrl: String?)
+
+// ---------- 이미지 (/api/images) ----------
+data class ImageDto(val id: String, val imageUrl: String)
+
 // ---------- 해지 URL (/api/cancel-urls) ----------
 /** cancellationUrl: 서버에 등록되지 않은 서비스면 null */
 data class CancellationLinkDto(val serviceCode: String, val serviceName: String, val cancellationUrl: String?)

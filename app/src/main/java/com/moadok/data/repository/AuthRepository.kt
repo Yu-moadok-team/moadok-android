@@ -22,4 +22,13 @@ interface AuthRepository {
     suspend fun tryAutoLogin(): AuthResult
     suspend fun logout()
     fun currentUser(): User?
+
+    /**
+     * FN-20: 이름·프로필 사진 수정.
+     * image: 새 사진(JPEG 바이트). null 이면 기존 사진 유지, removeImage=true 면 사진 삭제
+     */
+    suspend fun updateProfile(name: String, image: ByteArray?, removeImage: Boolean = false): AuthResult
+
+    /** FN-21: 서버에서 계정과 내 데이터를 모두 삭제하고 로컬 세션도 지움 */
+    suspend fun deleteAccount(): Result<Unit>
 }

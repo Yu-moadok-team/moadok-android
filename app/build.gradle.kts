@@ -89,4 +89,7 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
+    // FN-20 프로필 사진, FN-23 서비스 아이콘 표시
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 }
