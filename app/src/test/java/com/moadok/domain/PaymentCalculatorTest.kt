@@ -150,4 +150,47 @@ class PaymentCalculatorTest {
     @Test fun totalsAreLongNotInt() {
         assertEquals(6000000000L, PaymentCalculator.summary(listOf(sub(amount = 3000000000L), sub(id = "b", amount = 3000000000L)), month, "KRW").total)
     }
+
+    // ---- 홈 구독 상태: 현재 구독 중 / 이번 달 결제됨 / 결제 예정 ----
+
+    private val today = LocalDate.of(2026, 11, 20)
+
+    @Test fun statusCountsSplitActiveIntoPaidAndUpcoming() {
+        val subs = listOf(
+            sub(id = "paid-earlier", next = "2026-11-05"),                         // 이번 달 5일 결제일 지남 → 결제됨
+            sub(id = "due-later", next = "2026-11-25"),                            // 25일 예정 → 결제 예정
+            sub(id = "yearly-other-month", cycle = PaymentCycle.YEARLY, next = "2027-03-01"), // 이번 달 결제 없음 → 결제 예정
+            sub(id = "yearly-this-month", cycle = PaymentCycle.YEARLY, next = "2026-11-02"),  // 연간이지만 이번 달 결제 → 결제됨
+            sub(id = "canceled", next = "2026-11-03").copy(status = SubscriptionStatus.CANCELED) // 해지 → 어디에도 안 셈
+        )
+        val c = PaymentCalculator.statusCounts(subs, today)
+        assertEquals(4, c.active)
+        assertEquals(2, c.paidThisMonth)
+        assertEquals(2, c.upcoming)
+    }
+
+    @Test fun recordedPaymentCountsAsPaidEvenAfterServerAdvancedNextDate() {
+        // 서버 스케줄러가 11/10 결제를 기록하고 다음 결제일을 12/10으로 넘긴 상태
+        val s = sub(next = "2026-12-10").copy(recentPayments = listOf(PaymentHistory(LocalDate.of(2026, 11, 10), 1000)))
+        assertEquals(1, PaymentCalculator.statusCounts(listOf(s), today).paidThisMonth)
+    }
+
+    @Test fun dueTodayWithoutRecordIsStillUpcoming() {
+        val c = PaymentCalculator.statusCounts(listOf(sub(next = "2026-11-20")), today)
+        assertEquals(0, c.paidThisMonth)
+        assertEquals(1, c.upcoming)
+    }
+
+    @Test fun weeklyPaidOnceThisMonthCountsOnce() {
+        // 11/6, 11/13 결제 지남, 11/20·27 남음 → 구독 1개는 "결제됨" 1개로만 셈
+        val c = PaymentCalculator.statusCounts(listOf(sub(cycle = PaymentCycle.WEEKLY, next = "2026-11-06")), today)
+        assertEquals(1, c.active)
+        assertEquals(1, c.paidThisMonth)
+        assertEquals(0, c.upcoming)
+    }
+
+    @Test fun noSubscriptionsIsAllZero() {
+        val c = PaymentCalculator.statusCounts(emptyList(), today)
+        assertEquals(0, c.active); assertEquals(0, c.paidThisMonth); assertEquals(0, c.upcoming)
+    }
 }
