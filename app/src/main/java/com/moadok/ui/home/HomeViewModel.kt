@@ -7,6 +7,7 @@ import com.moadok.data.repository.AuthRepository
 import com.moadok.data.repository.MonthlyStatistics
 import com.moadok.data.repository.StatisticsRepository
 import com.moadok.data.repository.SubscriptionRepository
+import com.moadok.data.repository.toSummary
 import com.moadok.domain.CategoryMetric
 import com.moadok.domain.PaymentCalculator
 import com.moadok.domain.SpendingSummary
@@ -28,7 +29,9 @@ data class HomeUiState(
     /** 서버 통계(원화 환산)에 외화 결제가 포함됨 → "환산 금액(참고용)" 표시 */
     val converted: Boolean = false,
     /** 환율을 구하지 못해 합계에서 빠진 결제 건수 */
-    val unconvertedCount: Int = 0
+    val unconvertedCount: Int = 0,
+    /** 요약이 서버 통계(원화)에서 왔으면 true. 순수 지출도 같은 기준일 때만 함께 표시 */
+    val fromServer: Boolean = false
 )
 
 class HomeViewModel(
@@ -58,20 +61,10 @@ class HomeViewModel(
         val userName = authRepository.currentUser()?.name ?: "회원"
 
         if (stats != null && stats.month == selectedMonth) {
-            // 서버: 모든 통화를 원화로 합산. 구독 수·남은 결제 건수는 통화와 무관하게 기기에서 셈
-            val perCurrency = currencies.map { PaymentCalculator.summary(list, selectedMonth, it) }
-            val summary = SpendingSummary(
-                month = selectedMonth,
-                currencyCode = "KRW",
-                total = stats.total,
-                subscriptionCount = perCurrency.sumOf { it.subscriptionCount },
-                previousTotal = stats.previousTotal,
-                changePercent = stats.changePercent,
-                categories = stats.categories,
-                remainingPayments = perCurrency.sumOf { it.remainingPayments }
-            )
+            // 서버: 모든 통화를 원화로 합산 (구독 탭과 같은 계산)
+            val summary = stats.toSummary(list)
             HomeUiState(userName, upcoming, selectedMonth, "KRW", listOf("KRW"), selectedMetric, summary,
-                stats.converted, stats.unconvertedCount)
+                stats.converted, stats.unconvertedCount, fromServer = true)
         } else {
             // 서버 통계가 없으면 기존처럼 통화별로 기기에서 계산
             val selectedCurrency = requestedCurrency.takeIf { it in currencies } ?: currencies.first()

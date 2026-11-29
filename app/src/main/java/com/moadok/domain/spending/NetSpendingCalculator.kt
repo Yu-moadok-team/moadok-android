@@ -54,4 +54,34 @@ object NetSpendingCalculator {
             NetSpending(it, own[it] ?: 0L, receive[it] ?: 0L, send[it] ?: 0L)
         }
     }
+
+    /** 한 구독의 이번 달 결제 (서버 통계): 횟수, 원래 통화 합계, 결제일 환율로 환산한 원화 합계 */
+    data class MonthlyPayment(val paymentCount: Int, val amount: Long, val krwAmount: Long)
+
+    /**
+     * FN-19 이번 달 순수 지출을 원화로 계산 (홈 총 지출과 같은 기준).
+     * - 본인 결제 합계: 이번 달 결제의 원화 합계. 멤버 파티 구독은 제외(D-15)
+     * - 받을/보낼 금액: 파티 총 요금을 그 구독의 실제 환산 비율(원화 ÷ 원래 금액)로 원화로 바꾼 뒤
+     *   FN-17 규칙(÷ 인원, 원 단위 반올림)으로 1회 정산액을 구하고 × 이번 달 결제 횟수.
+     *   (달러로 먼저 나누면 $20 ÷ 3 = $7처럼 달러 단위에서 잘려 오차가 커짐)
+     * - 이번 달 결제가 없는 구독의 파티는 정산도 없음
+     */
+    fun calculateKrw(monthly: Map<String, MonthlyPayment>, parties: List<Party>): NetSpending {
+        val activeParties = parties.filter { it.subscriptionId in monthly }
+        val memberSubIds = activeParties.filter { it.role == PartyRole.MEMBER }.map { it.subscriptionId }.toSet()
+        val own = monthly.filterKeys { it !in memberSubIds }.values.sumOf { it.krwAmount }
+
+        var receive = 0L
+        var send = 0L
+        for (p in activeParties) {
+            val pay = monthly.getValue(p.subscriptionId)
+            if (pay.amount <= 0 || pay.paymentCount <= 0) continue
+            val totalKrw = Math.round(p.totalAmount.toDouble() * pay.krwAmount / pay.amount)
+            val perCycle = if (p.role == PartyRole.HOST) PartyCalculator.hostReceive(totalKrw, p.headcount)
+            else PartyCalculator.perPerson(totalKrw, p.headcount)
+            perCycle ?: continue
+            if (p.role == PartyRole.HOST) receive += perCycle * pay.paymentCount else send += perCycle * pay.paymentCount
+        }
+        return NetSpending("KRW", own, receive, send)
+    }
 }
