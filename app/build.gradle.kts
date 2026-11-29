@@ -33,6 +33,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"   // com.moadok → com.moadok.dev
+        }
         release {
             optimization {
                 enable = false
