@@ -2,3 +2,5 @@
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+# 메일 파싱 테스트 픽스처는 저장소 원본(LF) 그대로 체크아웃 (CRLF 변환 시 헤더/본문 구분이 깨짐)
+app/src/test/resources/mail-samples/*.txt text eol=lf

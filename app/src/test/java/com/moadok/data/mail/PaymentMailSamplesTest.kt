@@ -38,6 +38,7 @@ class PaymentMailSamplesTest {
     private fun load(file: String): Fixture {
         val raw = javaClass.classLoader!!.getResource("mail-samples/$file")
             ?.readText(Charsets.UTF_8)
+            ?.replace("\r\n", "\n")   // Windows 체크아웃에서 CRLF로 바뀌어도 헤더/본문 구분 유지
             ?: error("픽스처 없음: $file (tools/eml2fixture.py 로 생성하세요)")
         val (head, body) = raw.split("\n\n", limit = 2)
         val headers = head.lines().associate { it.substringBefore(": ") to it.substringAfter(": ") }
