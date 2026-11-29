@@ -1,6 +1,9 @@
 package com.moadok.ui.subscription.form
 
 import android.app.DatePickerDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -27,11 +30,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.moadok.data.model.PaymentCycle
 import com.moadok.data.model.SubscriptionCategory
-import com.moadok.data.repository.ServiceIcon
+import com.moadok.data.image.ImageCompressor
+import com.moadok.data.repository.UPLOADED_ICON_PREFIX
 import com.moadok.di.AppContainer
 import com.moadok.ui.common.ServiceAvatar
 import com.moadok.ui.theme.MoadokColors
 import com.moadok.ui.common.ViewModelFactory
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -84,11 +89,10 @@ fun SubscriptionFormScreen(
             )
             // FN-23: 서비스 아이콘
             IconPicker(
-                serviceName = state.serviceName,
-                selected = state.iconUrl,
-                candidates = state.iconCandidates,
-                searching = state.isSearchingIcon,
-                onSelect = viewModel::onIconSelect
+                state = state,
+                onSelect = viewModel::onIconSelect,
+                onModeChange = viewModel::onIconModeChange,
+                onImagePicked = viewModel::onIconImagePicked
             )
             Spacer(Modifier.height(12.dp))
 
@@ -276,37 +280,88 @@ private fun LocalDate.toEpochMillisCompat(): Long =
     this.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 
-/** 아이콘 후보 가로 목록. 맨 앞 "없음"은 이름 첫 글자 아바타 */
+/**
+ * FN-23 아이콘 선택. 방식: "서비스 이미지 불러오기"(기본, 검색 후보) / "직접 이미지 추가"(갤러리 → 정사각형 → 업로드)
+ * 맨 앞 "없음"은 이름 첫 글자 아바타
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IconPicker(
-    serviceName: String,
-    selected: String?,
-    candidates: List<ServiceIcon>,
-    searching: Boolean,
-    onSelect: (String?) -> Unit
+    state: SubscriptionFormUiState,
+    onSelect: (String?) -> Unit,
+    onModeChange: (IconMode) -> Unit,
+    onImagePicked: (ByteArray?) -> Unit
 ) {
-    if (serviceName.isBlank() && selected == null) return
+    val serviceName = state.serviceName
+    val selected = state.iconUrl
+    if (serviceName.isBlank() && selected == null && state.iconMode == IconMode.SEARCH) return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            // 가운데를 정사각형으로 잘라 512px JPEG 로 변환 (서버 D-14 기준: JPG·PNG, 5MB 이하)
+            onImagePicked(ImageCompressor.toJpeg(context.applicationContext, uri, maxSide = 512, square = true))
+        }
+    }
+    val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("아이콘", style = MaterialTheme.typography.labelLarge)
-            if (searching) {
+            if (state.isSearchingIcon || state.isUploadingIcon) {
                 Spacer(Modifier.width(8.dp))
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
             }
         }
         Spacer(Modifier.height(8.dp))
-        // 수정 화면에서 기존 아이콘이 후보에 없으면 맨 앞에 함께 보여줌
-        val urls = (listOfNotNull(selected) + candidates.map { it.imageUrl }).distinct()
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { IconChoice(selected == null, "아이콘 없음", { onSelect(null) }) { ServiceAvatar(serviceName.ifBlank { "?" }, null, 44.dp) } }
-            items(urls) { url ->
-                IconChoice(selected == url, "아이콘 후보", { onSelect(url) }) { ServiceAvatar(serviceName, url, 44.dp) }
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            IconMode.entries.forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = state.iconMode == mode,
+                    onClick = { onModeChange(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index, IconMode.entries.size)
+                ) { Text(if (mode == IconMode.SEARCH) "서비스 이미지 불러오기" else "직접 이미지 추가") }
             }
         }
-        if (!searching && candidates.isEmpty() && serviceName.isNotBlank()) {
+        Spacer(Modifier.height(10.dp))
+
+        if (state.iconMode == IconMode.SEARCH) {
+            // 수정 화면에서 기존 아이콘이 후보에 없으면 맨 앞에 함께 보여줌 (직접 올린 아이콘은 다른 탭에서)
+            val keep = selected?.takeUnless { it.startsWith(UPLOADED_ICON_PREFIX) }
+            val urls = (listOfNotNull(keep) + state.iconCandidates.map { it.imageUrl }).distinct()
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { IconChoice(selected == null, "아이콘 없음", { onSelect(null) }) { ServiceAvatar(serviceName.ifBlank { "?" }, null, 44.dp) } }
+                items(urls) { url ->
+                    IconChoice(selected == url, "아이콘 후보", { onSelect(url) }) { ServiceAvatar(serviceName, url, 44.dp) }
+                }
+            }
+            if (!state.isSearchingIcon && state.iconCandidates.isEmpty() && serviceName.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text("찾은 아이콘이 없어요. 이름 첫 글자로 표시돼요", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val uploaded = state.uploadedIconUrl
+                IconChoice(selected != null && selected == uploaded, "직접 올린 아이콘", {
+                    if (uploaded != null) onSelect(uploaded) else pickImage()
+                }) { ServiceAvatar(serviceName.ifBlank { "?" }, uploaded, 44.dp) }
+                Spacer(Modifier.width(12.dp))
+                OutlinedButton(onClick = pickImage, enabled = !state.isUploadingIcon) {
+                    Text(when {
+                        state.isUploadingIcon -> "올리는 중…"
+                        uploaded == null -> "갤러리에서 선택"
+                        else -> "다른 이미지 선택"
+                    })
+                }
+            }
             Spacer(Modifier.height(4.dp))
-            Text("찾은 아이콘이 없어요. 이름 첫 글자로 표시돼요", style = MaterialTheme.typography.bodySmall,
+            Text("가운데를 정사각형으로 잘라서 올려요", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        state.iconError?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         Spacer(Modifier.height(4.dp))
     }

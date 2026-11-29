@@ -20,6 +20,13 @@ class ImageCompressorTest {
     }
 
     @Test
+    fun centerSquareCutsLongSideEvenly() {
+        assertEquals(Triple(200, 0, 600), ImageCompressor.centerSquare(1000, 600))   // 가로 사진: 좌우 200px씩
+        assertEquals(Triple(0, 150, 600), ImageCompressor.centerSquare(600, 900))    // 세로 사진: 위아래 150px씩
+        assertEquals(Triple(0, 0, 512), ImageCompressor.centerSquare(512, 512))
+    }
+
+    @Test
     fun normalOrUnknownOrientationKeepsImage() {
         assertEquals(0f to false, ImageCompressor.transformFor(ExifInterface.ORIENTATION_NORMAL))
         assertEquals(0f to false, ImageCompressor.transformFor(ExifInterface.ORIENTATION_UNDEFINED))

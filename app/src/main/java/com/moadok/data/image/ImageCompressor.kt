@@ -19,9 +19,16 @@ import java.io.ByteArrayOutputStream
 object ImageCompressor {
     private const val MAX_BYTES = 5 * 1024 * 1024
 
-    suspend fun toJpeg(context: Context, uri: Uri, maxSide: Int = 1024): ByteArray? = withContext(Dispatchers.IO) {
+    /**
+     * square=true: FN-23 직접 이미지 추가. 가운데를 정사각형으로 잘라 [maxSide]×[maxSide] 로 저장
+     * (목록·캘린더의 정사각형 아이콘 칸에 그대로 맞도록)
+     */
+    suspend fun toJpeg(context: Context, uri: Uri, maxSide: Int = 1024, square: Boolean = false): ByteArray? =
+        withContext(Dispatchers.IO) {
         runCatching {
-            val bitmap = decode(context, uri, maxSide) ?: return@runCatching null
+            // 정사각형은 짧은 변 기준으로 잘리므로 크게 읽은 뒤 자르고 줄임 (가로로 긴 사진도 흐려지지 않게)
+            val decoded = decode(context, uri, if (square) maxSide * 4 else maxSide) ?: return@runCatching null
+            val bitmap = if (square) cropSquare(decoded, maxSide) else decoded
             var quality = 90
             var bytes: ByteArray
             do {
@@ -69,6 +76,21 @@ object ImageCompressor {
         }
         return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
             .also { if (it !== decoded) decoded.recycle() }
+    }
+
+    private fun cropSquare(source: Bitmap, size: Int): Bitmap {
+        val (x, y, side) = centerSquare(source.width, source.height)
+        val cropped = Bitmap.createBitmap(source, x, y, side, side)
+        val scaled = if (side > size) Bitmap.createScaledBitmap(cropped, size, size, true) else cropped
+        if (cropped !== source) source.recycle()
+        if (scaled !== cropped) cropped.recycle()
+        return scaled
+    }
+
+    /** 가운데 정사각형 영역 (x, y, 한 변). 긴 쪽의 양 끝을 똑같이 잘라냄 */
+    internal fun centerSquare(width: Int, height: Int): Triple<Int, Int, Int> {
+        val side = minOf(width, height)
+        return Triple((width - side) / 2, (height - side) / 2, side)
     }
 
     /** EXIF 방향 → (시계 방향 회전 각도, 좌우 반전 여부). 좌우 반전 후 회전 순서 */
