@@ -113,6 +113,10 @@ data class PartyHistoryDto(
     val changedAt: String
 )
 
+// ---------- 해지 URL (/api/cancel-urls) ----------
+/** cancellationUrl: 서버에 등록되지 않은 서비스면 null */
+data class CancellationLinkDto(val serviceCode: String, val serviceName: String, val cancellationUrl: String?)
+
 // ---------- 에러 응답 (공통) ----------
 data class FieldErrorDto(val field: String, val reason: String)
 data class ErrorDto(val status: Int, val code: String, val message: String, val errors: List<FieldErrorDto>?)

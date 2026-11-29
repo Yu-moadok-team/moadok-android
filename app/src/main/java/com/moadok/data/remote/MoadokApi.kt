@@ -8,6 +8,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /** moadok-server REST API. 세부 규칙은 「모아독 API 명세서」 참고 */
 interface MoadokApi {
@@ -72,4 +73,11 @@ interface MoadokApi {
 
     @GET("api/parties/{id}/history")
     suspend fun partyHistory(@Path("id") id: Long): List<PartyHistoryDto>
+
+    // ---------- 해지 URL ----------
+    @GET("api/cancel-urls/{serviceCode}")
+    suspend fun cancellationLink(
+        @Path("serviceCode") serviceCode: String,
+        @Query("viaGooglePlay") viaGooglePlay: Boolean = false
+    ): CancellationLinkDto
 }
