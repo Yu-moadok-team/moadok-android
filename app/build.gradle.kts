@@ -92,4 +92,6 @@ dependencies {
     // FN-20 프로필 사진, FN-23 서비스 아이콘 표시
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    // FN-20 Android 8 사진 EXIF 회전 반영
+    implementation(libs.androidx.exifinterface)
 }
