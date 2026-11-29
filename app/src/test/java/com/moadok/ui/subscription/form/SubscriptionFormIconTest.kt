@@ -35,11 +35,19 @@ class SubscriptionFormIconTest {
     private val alightSearch = ServiceIcon("https://thumb.wikimedia.org/alight.png", "https://commons/3", false)
 
     /** 이름별 검색 결과를 돌려주고, 몇 번 어떤 이름으로 불렸는지 기록 */
-    private class FakeIcons(private val results: Map<String, List<ServiceIcon>>) : ServiceIconRepository {
+    private class FakeIcons(
+        private val results: Map<String, List<ServiceIcon>>,
+        private val uploadResult: Result<String> = Result.success("/api/images/uploaded-1")
+    ) : ServiceIconRepository {
         val queries = mutableListOf<String>()
+        val uploads = mutableListOf<ByteArray>()
         override suspend fun search(serviceName: String): List<ServiceIcon> {
             queries += serviceName
             return results[serviceName].orEmpty()
+        }
+        override suspend fun upload(jpeg: ByteArray): Result<String> {
+            uploads += jpeg
+            return uploadResult
         }
     }
 
@@ -147,5 +155,64 @@ class SubscriptionFormIconTest {
         advanceUntilIdle()
         assertEquals("수정 화면은 저장된 아이콘 유지", existing.iconUrl, vm.uiState.value.iconUrl)
         assertEquals("후보는 바로 보여줌", listOf("Netflix"), icons.queries)
+    }
+
+    // ---- 직접 이미지 추가 (FN-23) ----
+
+    @Test
+    fun uploadedImageIsSelectedAndSaved() = runTest(dispatcher) {
+        val repo = FakeSubscriptions()
+        val vm = SubscriptionFormViewModel(null, repo, icons)
+        type(vm, "My Service"); advanceUntilIdle()
+        vm.onIconModeChange(IconMode.UPLOAD)
+        vm.onIconImagePicked(byteArrayOf(1, 2, 3)); advanceUntilIdle()
+
+        assertEquals("/api/images/uploaded-1", vm.uiState.value.iconUrl)
+        assertEquals("/api/images/uploaded-1", vm.uiState.value.uploadedIconUrl)
+        assertNull(vm.uiState.value.iconError)
+
+        type(vm, "Netflix"); advanceUntilIdle()
+        assertEquals("올린 아이콘은 이름이 바뀌어도 유지", "/api/images/uploaded-1", vm.uiState.value.iconUrl)
+
+        vm.onAmountChange("5000")
+        vm.onNextPaymentDateChange(LocalDate.now().plusDays(1))
+        vm.onSaveClick(); advanceUntilIdle()
+        assertEquals("/api/images/uploaded-1", repo.saved?.iconUrl)
+    }
+
+    @Test
+    fun uploadFailureShowsSpecMessageAndKeepsPreviousIcon() = runTest(dispatcher) {
+        val failing = FakeIcons(mapOf("Netflix" to listOf(netflixVerified)), Result.failure(RuntimeException("500")))
+        val vm = SubscriptionFormViewModel(null, FakeSubscriptions(), failing)
+        type(vm, "Netflix"); advanceUntilIdle()
+        vm.onIconModeChange(IconMode.UPLOAD)
+        vm.onIconImagePicked(byteArrayOf(1)); advanceUntilIdle()
+
+        assertEquals(ICON_UPLOAD_FAILED, vm.uiState.value.iconError)
+        assertEquals("이미지를 올리지 못했어요. 다시 시도해 주세요", ICON_UPLOAD_FAILED)
+        assertEquals(netflixVerified.imageUrl, vm.uiState.value.iconUrl)
+        assertEquals(false, vm.uiState.value.isUploadingIcon)
+    }
+
+    @Test
+    fun unreadableImageShowsFormatMessageWithoutUploading() = runTest(dispatcher) {
+        val vm = SubscriptionFormViewModel(null, FakeSubscriptions(), icons)
+        vm.onIconImagePicked(null); advanceUntilIdle()
+        assertEquals(ICON_FORMAT_INVALID, vm.uiState.value.iconError)
+        assertEquals(0, icons.uploads.size)
+    }
+
+    @Test
+    fun editWithUploadedIconOpensUploadMode() = runTest(dispatcher) {
+        val existing = Subscription(id = "1", serviceName = "My Service", amount = 5000,
+            nextPaymentDate = LocalDate.now().plusDays(3), iconUrl = "/api/images/abc")
+        val vm = SubscriptionFormViewModel("1", FakeSubscriptions(existing), icons)
+        advanceUntilIdle()
+        assertEquals(IconMode.UPLOAD, vm.uiState.value.iconMode)
+        assertEquals("/api/images/abc", vm.uiState.value.uploadedIconUrl)
+
+        vm.onIconSelect(null)
+        vm.onIconModeChange(IconMode.UPLOAD)
+        assertEquals("탭을 다시 열면 올린 아이콘을 다시 선택", "/api/images/abc", vm.uiState.value.iconUrl)
     }
 }

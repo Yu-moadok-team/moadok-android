@@ -8,6 +8,7 @@ import com.moadok.data.repository.NoServiceIconRepository
 import com.moadok.data.repository.ServiceIcon
 import com.moadok.data.repository.ServiceIconRepository
 import com.moadok.data.repository.SubscriptionInput
+import com.moadok.data.repository.UPLOADED_ICON_PREFIX
 import com.moadok.data.repository.SubscriptionRepository
 import com.moadok.data.repository.SubscriptionResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,14 @@ import java.time.LocalDate
 const val SERVICE_NAME_MAX = 30
 const val PAYMENT_METHOD_MAX = 30
 const val MEMO_MAX = 100
+
+/** FN-23 아이콘 방식: 서비스 이미지 불러오기(기본) / 직접 이미지 추가 */
+enum class IconMode { SEARCH, UPLOAD }
+
+/** FN-23 명세 문구 */
+const val ICON_UPLOAD_FAILED = "이미지를 올리지 못했어요. 다시 시도해 주세요"
+/** D-14(미결정)는 서버 구현 기준(JPG·PNG, 5MB)으로 안내. 앱이 JPEG로 변환하므로 사실상 읽을 수 없는 파일일 때만 표시 */
+const val ICON_FORMAT_INVALID = "JPG·PNG 이미지(5MB 이하)만 올릴 수 있어요"
 
 data class SubscriptionFormUiState(
     val isEditMode: Boolean = false,
@@ -38,6 +47,11 @@ data class SubscriptionFormUiState(
     val iconUrl: String? = null,
     val iconCandidates: List<ServiceIcon> = emptyList(),
     val isSearchingIcon: Boolean = false,
+    val iconMode: IconMode = IconMode.SEARCH,
+    /** 직접 올린 아이콘 주소("/api/images/{id}") */
+    val uploadedIconUrl: String? = null,
+    val isUploadingIcon: Boolean = false,
+    val iconError: String? = null,
     val isLoading: Boolean = false,
     val amountError: String? = null,
     val nextPaymentDateError: String? = null,
@@ -52,7 +66,8 @@ data class SubscriptionFormUiState(
                 amount != null && amount > 0 &&
                 nextPaymentDate != null &&
                 nextPaymentDateError == null &&
-                !isLoading
+                !isLoading &&
+                !isUploadingIcon
         }
 }
 
@@ -88,8 +103,11 @@ class SubscriptionFormViewModel(
                         iconUrl = sub.iconUrl
                     )
                 }
-                // 수정 화면: 기존 아이콘을 유지하고 후보만 보여줌
+                // 수정 화면: 기존 아이콘을 유지하고 후보만 보여줌. 직접 올린 아이콘이면 '직접 이미지 추가' 탭으로
                 iconPickedByUser = sub.iconUrl != null
+                if (sub.iconUrl?.startsWith(UPLOADED_ICON_PREFIX) == true) {
+                    _uiState.update { it.copy(iconMode = IconMode.UPLOAD, uploadedIconUrl = sub.iconUrl) }
+                }
                 searchIcons(sub.serviceName, delayMillis = 0)
             }
         }
@@ -131,6 +149,35 @@ class SubscriptionFormViewModel(
     fun onIconSelect(url: String?) {
         iconPickedByUser = true
         _uiState.update { it.copy(iconUrl = url, isDirty = true) }
+    }
+
+    fun onIconModeChange(mode: IconMode) {
+        _uiState.update {
+            // 직접 올린 아이콘이 있으면 탭을 바꿀 때 그 아이콘을 다시 선택
+            if (mode == IconMode.UPLOAD && it.uploadedIconUrl != null) {
+                iconPickedByUser = true
+                it.copy(iconMode = mode, iconUrl = it.uploadedIconUrl, iconError = null)
+            } else it.copy(iconMode = mode, iconError = null)
+        }
+    }
+
+    /** FN-23 직접 이미지 추가: jpeg = 정사각형으로 자른 JPEG. null 이면 사진을 읽지 못한 것 */
+    fun onIconImagePicked(jpeg: ByteArray?) {
+        if (jpeg == null) {
+            _uiState.update { it.copy(iconError = ICON_FORMAT_INVALID) }
+            return
+        }
+        _uiState.update { it.copy(isUploadingIcon = true, iconError = null) }
+        viewModelScope.launch {
+            iconRepository.upload(jpeg)
+                .onSuccess { url ->
+                    iconPickedByUser = true
+                    _uiState.update {
+                        it.copy(isUploadingIcon = false, uploadedIconUrl = url, iconUrl = url, isDirty = true)
+                    }
+                }
+                .onFailure { _uiState.update { it.copy(isUploadingIcon = false, iconError = ICON_UPLOAD_FAILED) } }
+        }
     }
 
     fun onAmountChange(value: String) {

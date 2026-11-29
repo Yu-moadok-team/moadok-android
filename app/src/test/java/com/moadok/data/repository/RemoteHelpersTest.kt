@@ -28,6 +28,17 @@ class RemoteHelpersTest {
     }
 
     @Test
+    fun iconImageUrlAllowsOnlyHttpsOrOurUploads() {
+        assertEquals("https://thumb.wikimedia.org/a.png", iconImageUrl("https://thumb.wikimedia.org/a.png"))
+        assertEquals("http://10.0.2.2:8080/api/images/abc", iconImageUrl("/api/images/abc"))
+        // 서버에 저장된 iconUrl 은 임의 문자열일 수 있음 → 외부 http·파일·경로 조작은 불러오지 않음
+        assertNull(iconImageUrl("http://evil.example/a.png"))
+        assertNull(iconImageUrl("file:///sdcard/a.png"))
+        assertNull(iconImageUrl("/api/images/../users/me"))
+        assertNull(iconImageUrl(null))
+    }
+
+    @Test
     fun absoluteUrlJoinsServerPath() {
         assertEquals("http://10.0.2.2:8080/api/images/abc", ApiClient.absoluteUrl("/api/images/abc"))
         assertEquals("https://upload.wikimedia.org/x.png", ApiClient.absoluteUrl("https://upload.wikimedia.org/x.png"))

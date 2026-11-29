@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moadok.data.model.Subscription
+import com.moadok.data.repository.iconImageUrl
 import com.moadok.domain.CategoryMetric
 import com.moadok.domain.SpendingSummary
 import com.moadok.ui.theme.MoadokColors
@@ -77,7 +78,8 @@ fun ServiceAvatar(subscription: Subscription, size: Dp = 32.dp) =
 fun ServiceAvatar(serviceName: String, iconUrl: String?, size: Dp = 32.dp) {
     val style = avatarStyleFor(serviceName)
     val shape = RoundedCornerShape(size * 0.3f)
-    val url = iconUrl?.takeIf { it.startsWith("https://") }
+    // https 외부 이미지 또는 우리 서버에 직접 올린 아이콘(FN-23)만 불러옴
+    val url = iconImageUrl(iconUrl)
     var loaded by remember(url) { mutableStateOf(false) }
     Box(
         contentAlignment = Alignment.Center,
