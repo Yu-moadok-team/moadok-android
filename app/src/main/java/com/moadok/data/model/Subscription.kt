@@ -33,5 +33,11 @@ data class Subscription(
     val status: SubscriptionStatus = SubscriptionStatus.ACTIVE,
     val canceledDate: LocalDate? = null,
     val isPartyLinked: Boolean = false,    // FN-16(5주차) 연동 전이므로 항상 false
-    val recentPayments: List<PaymentHistory> = emptyList()
-)
+    val recentPayments: List<PaymentHistory> = emptyList(),
+    /** 무료 체험 종료일(= 첫 결제일). 체험이 아니면 null */
+    val trialEndDate: LocalDate? = null
+) {
+    /** 아직 첫 결제 전이면 체험 중 (결제일이 다음 주기로 넘어가면 자동으로 끝남) */
+    val isInTrial: Boolean
+        get() = trialEndDate != null && status == SubscriptionStatus.ACTIVE && !nextPaymentDate.isAfter(trialEndDate)
+}

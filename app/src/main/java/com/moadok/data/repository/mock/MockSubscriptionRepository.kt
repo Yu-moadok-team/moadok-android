@@ -36,7 +36,8 @@ class MockSubscriptionRepository : SubscriptionRepository {
             startDate = input.startDate,
             category = input.category,
             memo = input.memo,
-            recentPayments = input.pastPayments.sortedByDescending { it.date }
+            recentPayments = input.pastPayments.sortedByDescending { it.date },
+            trialEndDate = input.trialEndDate
         )
         _subscriptions.value = _subscriptions.value + sub
         // TODO(4주차/FN-13): 결제 알림 예약을 여기서 트리거
@@ -56,7 +57,8 @@ class MockSubscriptionRepository : SubscriptionRepository {
             paymentMethod = input.paymentMethod,
             startDate = input.startDate,
             category = input.category,
-            memo = input.memo
+            memo = input.memo,
+            trialEndDate = input.trialEndDate
         )
         _subscriptions.value = _subscriptions.value.map { if (it.id == id) updated else it }
         // TODO(4주차/FN-13): 결제일 변경 시 알림 재예약

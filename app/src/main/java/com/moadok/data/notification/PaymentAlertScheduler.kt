@@ -23,7 +23,8 @@ class PaymentAlertScheduler(private val context: Context) {
         cancel(sub.id)
         if (!notificationsEnabled()) return
         for (offset in DEFAULT_OFFSETS) {
-            enqueueFor(sub.id, sub.serviceName, sub.amount, sub.currencyCode, sub.nextPaymentDate, sub.cycle, offset)
+            enqueueFor(sub.id, sub.serviceName, sub.amount, sub.currencyCode, sub.nextPaymentDate, sub.cycle, offset,
+                trial = sub.isInTrial)
         }
     }
 
@@ -42,15 +43,18 @@ class PaymentAlertScheduler(private val context: Context) {
     /**
      * 알림 시각(결제일 - offset일, 오전 9시)이 이미 지났으면
      * 다음 결제일로 넘겨서 예약 (결제일 자동 갱신)
+     * trial=true 면 첫 결제일(체험 종료일) 알림을 "무료 체험 종료" 문구로 보냄. 다음 주기부터는 일반 결제 알림
      */
     fun enqueueFor(
         id: String, name: String, amount: Long, currency: String,
-        date: LocalDate, cycle: PaymentCycle, offset: Int
+        date: LocalDate, cycle: PaymentCycle, offset: Int, trial: Boolean = false
     ) {
+        var isTrial = trial
         var target = date
         var fireAt = alertInstant(target, offset)
         while (!fireAt.isAfter(Instant.now())) {
             target = advance(target, cycle)
+            isTrial = false
             fireAt = alertInstant(target, offset)
         }
         val delay = Duration.between(Instant.now(), fireAt).toMillis()
@@ -63,6 +67,7 @@ class PaymentAlertScheduler(private val context: Context) {
             .putString(PaymentAlertWorker.KEY_DATE, target.toString())
             .putString(PaymentAlertWorker.KEY_CYCLE, cycle.name)
             .putInt(PaymentAlertWorker.KEY_OFFSET, offset)
+            .putBoolean(PaymentAlertWorker.KEY_TRIAL, isTrial)
             .build()
 
         val request = OneTimeWorkRequestBuilder<PaymentAlertWorker>()

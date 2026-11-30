@@ -28,13 +28,20 @@ class PaymentAlertWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, p
         val cycle = PaymentCycle.valueOf(inputData.getString(KEY_CYCLE) ?: PaymentCycle.MONTHLY.name)
         val offset = inputData.getInt(KEY_OFFSET, 0)
         val isTest = inputData.getBoolean(KEY_TEST, false)
+        val isTrial = inputData.getBoolean(KEY_TRIAL, false)
 
         val manager = NotificationManagerCompat.from(applicationContext)
         if (manager.areNotificationsEnabled()) {
             createChannel()
 
-            val title = if (offset == 0) "$name 결제일이에요" else "$name 결제가 ${offset}일 남았어요"
-            val body = "${formatMoney(amount, currency)} · ${date.monthValue}월 ${date.dayOfMonth}일 결제"
+            val title = when {
+                isTrial && offset == 0 -> "$name 무료 체험이 오늘 끝나요"
+                isTrial -> "$name 무료 체험이 ${offset}일 후 끝나요"
+                offset == 0 -> "$name 결제일이에요"
+                else -> "$name 결제가 ${offset}일 남았어요"
+            }
+            val body = if (isTrial) "해지하지 않으면 ${date.monthValue}월 ${date.dayOfMonth}일에 ${formatMoney(amount, currency)}이 결제돼요"
+                else "${formatMoney(amount, currency)} · ${date.monthValue}월 ${date.dayOfMonth}일 결제"
 
             val tapIntent = Intent(applicationContext, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -103,5 +110,6 @@ class PaymentAlertWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, p
         const val KEY_CYCLE = "cycle"
         const val KEY_OFFSET = "offset"
         const val KEY_TEST = "test"
+        const val KEY_TRIAL = "trial"
     }
 }

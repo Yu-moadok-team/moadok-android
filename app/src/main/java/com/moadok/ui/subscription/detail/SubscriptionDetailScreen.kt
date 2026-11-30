@@ -148,7 +148,8 @@ fun SubscriptionDetailScreen(
                 add(
                     listOf(
                         InfoItem("결제 금액", "${money(sub.amount, sub.currencyCode)}${cycleUnit(sub.cycle)}"),
-                        if (isActive) InfoItem("다음 결제일", sub.nextPaymentDate.format(fullDate))
+                        if (sub.isInTrial) InfoItem("무료 체험 종료일", sub.nextPaymentDate.format(fullDate))
+                        else if (isActive) InfoItem("다음 결제일", sub.nextPaymentDate.format(fullDate))
                         else InfoItem("해지일", sub.canceledDate?.format(fullDate) ?: "-")
                     )
                 )

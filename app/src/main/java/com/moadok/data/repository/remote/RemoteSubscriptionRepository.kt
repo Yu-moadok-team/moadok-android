@@ -119,7 +119,8 @@ private fun SubscriptionInput.toRequest() = SubscriptionRequest(
     paymentMethod = paymentMethod,
     startDate = startDate?.toString(),
     category = category.name,
-    memo = memo
+    memo = memo,
+    trialEndDate = trialEndDate?.toString()
 )
 
 private fun SubscriptionInput.toBatchItem() = SubscriptionBatchItem(
@@ -148,5 +149,6 @@ private fun SubscriptionDto.toModel(payments: List<PaymentDto>) = Subscription(
     memo = memo,
     status = runCatching { SubscriptionStatus.valueOf(status) }.getOrDefault(SubscriptionStatus.ACTIVE),
     canceledDate = canceledDate?.let(LocalDate::parse),
-    recentPayments = payments.map { PaymentHistory(LocalDate.parse(it.paymentDate), it.amount) }
+    recentPayments = payments.map { PaymentHistory(LocalDate.parse(it.paymentDate), it.amount) },
+    trialEndDate = trialEndDate?.let(LocalDate::parse)
 )

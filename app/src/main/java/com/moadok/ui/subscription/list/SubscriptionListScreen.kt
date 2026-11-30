@@ -290,6 +290,8 @@ private fun SubscriptionRow(
     val subtitle = when {
         selectedPayment != null ->
             "${sub.category.label} · ${formatDate(selectedPayment.date)} · ${if (selectedPayment.completed) "결제 완료" else "결제 예정"}"
+        sub.isInTrial ->
+            "${sub.category.label} · ${formatDate(sub.nextPaymentDate)} 체험 종료"
         sub.status == SubscriptionStatus.ACTIVE ->
             "${sub.category.label} · ${formatDate(sub.nextPaymentDate)} · ${sub.cycle.label}"
         else -> "${formatDate(sub.canceledDate)} 해지됨"
@@ -307,9 +309,12 @@ private fun SubscriptionRow(
                 Text(sub.serviceName, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Spacer(Modifier.height(2.dp))
                 Text(subtitle, fontSize = 13.sp, color = TextSecondary)
-                if (sub.isPartyLinked) {
+                if (sub.isPartyLinked || sub.isInTrial) {
                     Spacer(Modifier.height(6.dp))
-                    PartyBadge()
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (sub.isInTrial) TextBadge("무료 체험")
+                        if (sub.isPartyLinked) PartyBadge()
+                    }
                 }
             }
             Text(
@@ -324,11 +329,14 @@ private fun SubscriptionRow(
 }
 
 @Composable
-private fun PartyBadge() {
+private fun PartyBadge() = TextBadge("파티")
+
+@Composable
+private fun TextBadge(label: String) {
     Box(
         Modifier.clip(CircleShape).background(BrandSoft).padding(horizontal = 10.dp, vertical = 3.dp)
     ) {
-        Text("파티", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Brand)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Brand)
     }
 }
 
