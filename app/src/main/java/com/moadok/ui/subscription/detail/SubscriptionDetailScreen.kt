@@ -80,6 +80,7 @@ fun SubscriptionDetailScreen(
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
+    var showCancelGuide by remember { mutableStateOf(false) }
 
     val sub = state.subscription
 
@@ -218,7 +219,19 @@ fun SubscriptionDetailScreen(
 
             // 액션 버튼
             Spacer(Modifier.height(24.dp))
+            val cancelGuide = remember(sub) { CancelGuides.forSubscription(sub) }
             if (isActive) {
+                // 해지 방법 안내 이미지가 있는 서비스(TVING, Google Play 결제)는 안내를 먼저 보여줌
+                if (cancelGuide != null) {
+                    Button(
+                        onClick = { showCancelGuide = true },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        Text("해지 방법 보기", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
                 OutlinedButton(
                     onClick = {
                         resolvingCancellation = true
@@ -295,6 +308,11 @@ fun SubscriptionDetailScreen(
             }
             Spacer(Modifier.height(32.dp))
         }
+    }
+
+    val guide = sub?.let { CancelGuides.forSubscription(it) }
+    if (showCancelGuide && guide != null) {
+        CancelGuideDialog(guide, onDismiss = { showCancelGuide = false })
     }
 
     if (showCancelDialog) {
