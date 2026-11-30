@@ -153,10 +153,10 @@ fun SpendingCard(summary: SpendingSummary) {
 
 // 배경색 / 글자색. SubscriptionCategory의 ordinal 순서(영상, AI, 음악, ...)로 사용
 private val categoryColors = listOf(
-    Color(0xFF665AEA) to Color.White,
-    Color(0xFF9B90EE) to Color.White,
+    Color(0xFF03C28F) to Color(0xFF053D2C),
+    Color(0xFFC9EE8F) to Color(0xFF2F4A0E),
     Color(0xFFF5B95A) to Color(0xFF4A3410),
-    Color(0xFF5CC8B0) to Color(0xFF0F3D33),
+    Color(0xFF9B90EE) to Color.White,
     Color(0xFFF28B9B) to Color(0xFF4A1520),
     Color(0xFF6BB4F2) to Color(0xFF0D3354),
     Color(0xFFB5B5C0) to Color(0xFF2A2A30)
@@ -181,6 +181,7 @@ private fun CategoryHeader(
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MoadokColors.TextPrimary)
             if (subtitle != null) {
+                Spacer(Modifier.height(6.dp))
                 Text(subtitle, fontSize = 13.sp, color = MoadokColors.TextSecondary)
             }
         }

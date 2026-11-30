@@ -1,5 +1,7 @@
 package com.moadok.ui.login
 
+import com.moadok.ui.theme.MoadokColors
+import com.moadok.ui.theme.GmarketSans
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,7 +14,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -44,7 +45,7 @@ import com.moadok.ui.common.ViewModelFactory
 import kotlinx.coroutines.launch
 
 // 디자인 토큰 (스크린샷에서 추정한 값 - Figma Dev Mode 값으로 교체 후 ui/theme 로 이동 권장)
-private val Brand = Color(0xFF665AEA)
+private val Brand = MoadokColors.Brand
 private val TextPrimary = Color(0xFF1F1F23)
 private val TextSecondary = Color(0xFF6B6B73)
 private val TextHint = Color(0xFF9A9AA2)
@@ -113,20 +114,14 @@ fun LoginScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            ServiceChip("Netflix", Color.Black) {
-                Text("N", color = Color(0xFFE50914), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            ServiceChip("YouTube", Color(0xFFFDECEC)) {
-                Icon(Icons.Filled.PlayArrow, null, tint = Color(0xFFE53935), modifier = Modifier.size(14.dp))
-            }
-            ServiceChip("Disney+", Color(0xFFE8EEFF)) {
-                Text("D+", color = Color(0xFF1E3FA8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
             ServiceChip("Claude", Color(0xFFF3E4D8)) {
                 Text("AI", color = Color(0xFFC2603A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
-            ServiceChip("Google AI", Color(0xFFE8F0FE)) {
-                Text("✦", color = Color(0xFF4285F4), fontSize = 12.sp)
+            ServiceChip("TVING", Color(0xFF111111)) {
+                Text("T", color = Color(0xFFFF153C), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            ServiceChip("Alight Motion", Color(0xFFF1F1F5)) {
+                Text("A", color = Color(0xFF1F1F23), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -288,7 +283,7 @@ private fun AuthTextField(
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused },
         singleLine = true,
-        textStyle = TextStyle(fontSize = 16.sp, color = TextPrimary),
+        textStyle = TextStyle(fontFamily = GmarketSans, fontSize = 16.sp, color = TextPrimary),
         cursorBrush = SolidColor(Brand),
         keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
