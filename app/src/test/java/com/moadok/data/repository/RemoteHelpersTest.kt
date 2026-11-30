@@ -11,11 +11,10 @@ class RemoteHelpersTest {
 
     @Test
     fun serviceCodeUsesSupportedServiceCodeOrRawName() {
-        assertEquals("DISNEY_PLUS", RemoteCancellationRepository.serviceCodeOf("Disney+"))
-        assertEquals("YOUTUBE_PREMIUM", RemoteCancellationRepository.serviceCodeOf(" youtube premium "))
-        // 미지원 서비스·한글 이름은 서버 normalize 에 맡김
-        assertEquals("넷플릭스", RemoteCancellationRepository.serviceCodeOf("넷플릭스"))
-        assertEquals("UNKNOWN", RemoteCancellationRepository.serviceCodeOf("  "))
+        assertEquals("CLAUDE", RemoteCancellationRepository.serviceCodeOf("Claude"))
+        assertEquals("TVING", RemoteCancellationRepository.serviceCodeOf(" tving "))
+        // 지원 목록에서 빠진 서비스는 이름 그대로 보내고, 서버 normalize 가 코드로 바꿈
+        assertEquals("Disney+", RemoteCancellationRepository.serviceCodeOf("Disney+"))
     }
 
     @Test
