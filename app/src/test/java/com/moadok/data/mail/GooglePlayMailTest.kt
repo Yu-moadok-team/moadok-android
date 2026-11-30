@@ -51,7 +51,7 @@ class GooglePlayMailTest {
 
     @Test
     fun 고정_서비스_이름이면_그_서비스로_매핑() {
-        assertEquals(SupportedService.YOUTUBE_PREMIUM, SupportedService.fromName("youtube premium"))
+        assertEquals(SupportedService.TVING, SupportedService.fromName("tving"))
         assertNull(SupportedService.fromName("Alight Motion"))
         assertNull("결제 경로는 구독 이름이 아님", SupportedService.fromName("Google Play"))
     }
