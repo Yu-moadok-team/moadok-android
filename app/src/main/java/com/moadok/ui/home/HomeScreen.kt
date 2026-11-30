@@ -31,6 +31,7 @@ import com.moadok.ui.common.CurrencyPicker
 import com.moadok.ui.common.ServiceAvatar
 import com.moadok.ui.common.ViewModelFactory
 import com.moadok.ui.common.money
+import com.moadok.ui.theme.MoadokColors
 import com.moadok.ui.theme.MoadokColors.Border
 import com.moadok.ui.theme.MoadokColors.Brand
 import com.moadok.ui.theme.MoadokColors.BrandSoft
@@ -40,7 +41,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val CardShape = RoundedCornerShape(24.dp)
+private val CardShape = RoundedCornerShape(12.dp)
 private val HeaderDateFormat = DateTimeFormatter.ofPattern("M월 d일 EEEE", Locale.KOREAN)
 private val ItemDateFormat = DateTimeFormatter.ofPattern("M월 d일 · EEEE", Locale.KOREAN)
 
@@ -77,7 +78,7 @@ fun HomeScreen(
                     Text("예시 데이터 · 서버 미연동", fontSize = 11.sp, color = TextSecondary)
                     Spacer(Modifier.height(4.dp))
                 }
-                HomeHeader(state.userName, hasUnreadNotification, onNotificationClick)
+                HomeHeader(hasUnreadNotification, onNotificationClick)
             }
         }
 
@@ -169,18 +170,16 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(userName: String, hasUnread: Boolean, onNotificationClick: () -> Unit) {
+private fun HomeHeader(hasUnread: Boolean, onNotificationClick: () -> Unit) {
+    // 인사말 없이 날짜만 두고 알림 아이콘과 세로 가운데 정렬
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(LocalDate.now().format(HeaderDateFormat), fontSize = 13.sp, color = TextSecondary)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "안녕하세요, ${userName}님",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextPrimary
-            )
-        }
+        Text(
+            LocalDate.now().format(HeaderDateFormat),
+            modifier = Modifier.weight(1f),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            color = TextPrimary
+        )
         IconButton(onClick = onNotificationClick) {
             Box {
                 Icon(
@@ -214,7 +213,7 @@ private fun HomeSummaryCard(
         Modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(Brush.linearGradient(listOf(Color.White, Color(0xFFF1EFFD))))
+            .background(Brush.linearGradient(listOf(Color.White, MoadokColors.BrandLime.copy(alpha = 0.5f))))
             .border(1.dp, Border, CardShape)
             .padding(24.dp)
     ) {
@@ -300,7 +299,7 @@ private fun ChangeBadge(changePercent: Double) {
     Box(
         Modifier
             .clip(CircleShape)
-            .background(Color(0xFFEAE8FC))
+            .background(BrandSoft)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(
@@ -323,7 +322,7 @@ private fun StatCell(value: String, label: String, modifier: Modifier = Modifier
             maxLines = 1,
             softWrap = false
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         Text(label, fontSize = 12.sp, color = TextSecondary)
     }
 }
