@@ -21,12 +21,8 @@ fun ImportedSubscription.toInput() = SubscriptionInput(
     paymentMethod = paymentMethod?.take(30),   // 서버 컬럼 30자
     startDate = null,
     category = when (service) {
-        SupportedService.NETFLIX,
-        SupportedService.DISNEY_PLUS,
-        SupportedService.YOUTUBE_PREMIUM,
         SupportedService.TVING -> SubscriptionCategory.VIDEO
-        SupportedService.CLAUDE,
-        SupportedService.GOOGLE_AI -> SubscriptionCategory.AI
+        SupportedService.CLAUDE -> SubscriptionCategory.AI
         // Play로 결제한 앱은 종류를 알 수 없어서 기타. 등록 후 사용자가 바꿀 수 있음
         SupportedService.GOOGLE_PLAY -> SubscriptionCategory.ETC
     },
