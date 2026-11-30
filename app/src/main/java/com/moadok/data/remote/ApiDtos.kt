@@ -32,7 +32,8 @@ data class SubscriptionRequest(
     val paymentMethod: String?,
     val startDate: String?,
     val category: String?,
-    val memo: String?
+    val memo: String?,
+    val trialEndDate: String? = null
 )
 
 data class SubscriptionBatchItem(
@@ -69,7 +70,8 @@ data class SubscriptionDto(
     val status: String,
     val canceledDate: String?,
     val source: String,
-    val createdAt: String
+    val createdAt: String,
+    val trialEndDate: String? = null
 )
 
 data class PaymentDto(val id: Long, val paymentDate: String, val amount: Long)

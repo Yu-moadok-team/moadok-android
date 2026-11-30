@@ -39,6 +39,8 @@ data class SubscriptionFormUiState(
     val amountText: String = "",
     val cycle: PaymentCycle = PaymentCycle.MONTHLY,
     val nextPaymentDate: LocalDate? = null,
+    /** 무료 체험 중이면 nextPaymentDate 가 체험 종료일(= 첫 결제일) */
+    val isFreeTrial: Boolean = false,
     val paymentMethod: String = "",
     val startDate: LocalDate? = null,
     val category: SubscriptionCategory = SubscriptionCategory.ETC,
@@ -96,6 +98,7 @@ class SubscriptionFormViewModel(
                         amountText = sub.amount.toString(),
                         cycle = sub.cycle,
                         nextPaymentDate = sub.nextPaymentDate,
+                        isFreeTrial = sub.isInTrial,
                         paymentMethod = sub.paymentMethod ?: "",
                         startDate = sub.startDate,
                         category = sub.category,
@@ -195,6 +198,10 @@ class SubscriptionFormViewModel(
         _uiState.update { it.copy(nextPaymentDate = date, nextPaymentDateError = error, isDirty = true) }
     }
 
+    fun onFreeTrialChange(enabled: Boolean) {
+        _uiState.update { it.copy(isFreeTrial = enabled, isDirty = true) }
+    }
+
     fun onPaymentMethodChange(value: String) {
         if (value.length <= PAYMENT_METHOD_MAX) {
             _uiState.update { it.copy(paymentMethod = value, isDirty = true) }
@@ -240,7 +247,9 @@ class SubscriptionFormViewModel(
             startDate = state.startDate,
             category = state.category,
             memo = state.memo.ifBlank { null },
-            iconUrl = state.iconUrl
+            iconUrl = state.iconUrl,
+            trialEndDate = if (state.isFreeTrial) state.nextPaymentDate
+                else subscriptionId?.let { repository.getById(it)?.trialEndDate }?.takeIf { it.isBefore(state.nextPaymentDate) }
         )
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {

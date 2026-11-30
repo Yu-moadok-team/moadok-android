@@ -122,8 +122,22 @@ fun SubscriptionFormScreen(
             )
             Spacer(Modifier.height(16.dp))
 
+            // 무료 체험: 종료일을 첫 결제일로 저장하고, 결제 알림 대신 체험 종료 알림을 보냄
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("무료 체험 중", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "체험이 끝나기 3일 전과 당일에 알려드려요",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = state.isFreeTrial, onCheckedChange = viewModel::onFreeTrialChange)
+            }
+            Spacer(Modifier.height(8.dp))
+
             DatePickerField(
-                label = "다음 결제일 *",
+                label = if (state.isFreeTrial) "체험 종료일 (첫 결제일) *" else "다음 결제일 *",
                 date = state.nextPaymentDate,
                 error = state.nextPaymentDateError,
                 formatter = formatter,

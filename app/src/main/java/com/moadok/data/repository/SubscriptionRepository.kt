@@ -25,7 +25,9 @@ data class SubscriptionInput(
     /** 메일 자동 등록 시 이미 결제된 내역 (등록일 이전 지출을 이번 달·지난달 지출에 반영). 수동 등록은 빈 목록 */
     val pastPayments: List<PaymentHistory> = emptyList(),
     /** FN-23: 선택한 아이콘 주소(https). null 이면 서버가 지원 서비스의 기본 아이콘을 채움 */
-    val iconUrl: String? = null
+    val iconUrl: String? = null,
+    /** 무료 체험 종료일(= 첫 결제일). 체험이 아니면 null */
+    val trialEndDate: LocalDate? = null
 )
 
 /**
