@@ -93,9 +93,9 @@ fun LoginScreen(
 
         // 로고 + 타이틀
         Image(
-            painter = painterResource(R.drawable.ic_app_logo),
+            painter = painterResource(R.drawable.img_login_logo),
             contentDescription = null,
-            modifier = Modifier.size(64.dp)
+            modifier = Modifier.size(96.dp)
         )
         Spacer(Modifier.height(16.dp))
         Text(
