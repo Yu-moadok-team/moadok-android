@@ -21,6 +21,7 @@ import com.moadok.data.model.PartyRole
 import com.moadok.di.AppContainer
 import com.moadok.domain.party.PartyCalculator
 import com.moadok.ui.common.ViewModelFactory
+import kotlinx.coroutines.launch
 
 private val PaidGreen = Color(0xFF2E7D32)
 private val UnpaidOrange = Color(0xFFEF6C00)
@@ -41,6 +42,8 @@ fun PartyListScreen(
     var deleteTarget by remember { mutableStateOf<Party?>(null) }
     // 납부 상태 바텀시트 대상: (파티 ID, 파티원 순서)
     var sheetTarget by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    // 정산 요청 대상: (파티, 파티원 순서)
+    var requestTarget by remember { mutableStateOf<Pair<Party, Int>?>(null) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("파티") }) },
@@ -66,7 +69,8 @@ fun PartyListScreen(
                         party = party,
                         onEdit = { onEdit(party.id) },
                         onDelete = { deleteTarget = party },
-                        onMemberClick = { index -> sheetTarget = party.id to index }
+                        onMemberClick = { index -> sheetTarget = party.id to index },
+                        onRequestClick = { index -> requestTarget = party to index }
                     )
                 }
             }
@@ -84,23 +88,47 @@ fun PartyListScreen(
         )
     }
 
+    requestTarget?.let { (party, index) ->
+        val perPerson = PartyCalculator.perPerson(party.totalAmount, party.headcount) ?: 0L
+        SettleRequestDialog(
+            memberName = party.names.getOrElse(index) { "" },
+            serviceName = party.serviceName,
+            amountText = formatMoney(perPerson, party.currencyCode),
+            onMarkPaid = { vm.setPaid(party.id, index, true) },
+            onDismiss = { requestTarget = null }
+        )
+    }
+
     // FN-18: 파티원 납부 상태 선택 바텀시트
-    sheetTarget?.let { (partyId, index) ->
-        val party = parties.firstOrNull { it.id == partyId }
-        if (party == null || party.role != PartyRole.HOST || index !in party.names.indices) {
-            sheetTarget = null
-        } else {
-            val paid = party.paid.getOrElse(index) { false }
-            ModalBottomSheet(onDismissRequest = { sheetTarget = null }) {
-                Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-                    Text("${party.names[index]} 납부 상태", style = MaterialTheme.typography.titleMedium)   // 임시 문구
-                    Spacer(Modifier.height(8.dp))
-                    StatusOption("납부 완료", PaidGreen, selected = paid) {
-                        vm.setPaid(partyId, index, true); sheetTarget = null
-                    }
-                    StatusOption("미납", UnpaidOrange, selected = !paid) {
-                        vm.setPaid(partyId, index, false); sheetTarget = null
-                    }
+    // 시트를 바로 화면에서 빼면 투명한 시트 창이 남아 터치를 막을 수 있어서, 닫힘 애니메이션이 끝난 뒤에 뺌
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+    fun closeSheet() {
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            if (!sheetState.isVisible) sheetTarget = null
+        }
+    }
+    val sheetParty = sheetTarget?.let { (partyId, index) ->
+        parties.firstOrNull { it.id == partyId }
+            ?.takeIf { it.role == PartyRole.HOST && index in it.names.indices }
+    }
+    // 대상 파티가 사라졌으면(삭제·새로고침) 시트 상태도 정리. 그리는 도중에 상태를 바꾸지 않도록 effect 에서 처리
+    LaunchedEffect(sheetTarget, sheetParty) {
+        if (sheetTarget != null && sheetParty == null) sheetTarget = null
+    }
+    val target = sheetTarget
+    if (target != null && sheetParty != null) {
+        val (partyId, index) = target
+        val paid = sheetParty.paid.getOrElse(index) { false }
+        ModalBottomSheet(onDismissRequest = { sheetTarget = null }, sheetState = sheetState) {
+            Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+                Text("${sheetParty.names[index]} 납부 상태", style = MaterialTheme.typography.titleMedium)   // 임시 문구
+                Spacer(Modifier.height(8.dp))
+                StatusOption("납부 완료", PaidGreen, selected = paid) {
+                    vm.setPaid(partyId, index, true); closeSheet()
+                }
+                StatusOption("미납", UnpaidOrange, selected = !paid) {
+                    vm.setPaid(partyId, index, false); closeSheet()
                 }
             }
         }
@@ -123,7 +151,8 @@ private fun PartyCard(
     party: Party,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onMemberClick: (Int) -> Unit
+    onMemberClick: (Int) -> Unit,
+    onRequestClick: (Int) -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val perPerson = PartyCalculator.perPerson(party.totalAmount, party.headcount)
@@ -153,8 +182,11 @@ private fun PartyCard(
                     )
                     if (perPerson != null) {
                         if (isHost) {
-                            val receive = PartyCalculator.hostReceive(party.totalAmount, party.headcount) ?: 0L
+                            // 받은 금액 = 납부 완료한 파티원 수 × 1인당, 받을 금액 = 총 금액 - 내 금액 - 받은 금액
+                            val received = perPerson * party.paid.count { it }
+                            val receive = (party.totalAmount - perPerson - received).coerceAtLeast(0L)
                             Text("1인당 ${formatMoney(perPerson, party.currencyCode)}", style = MaterialTheme.typography.bodyMedium)
+                            Text("받은 금액 ${formatMoney(received, party.currencyCode)}", style = MaterialTheme.typography.bodyMedium)
                             Text("받을 금액 ${formatMoney(receive, party.currencyCode)}", style = MaterialTheme.typography.bodyMedium)
                         } else {
                             Text("보낼 금액 ${formatMoney(perPerson, party.currencyCode)}", style = MaterialTheme.typography.bodyMedium)
@@ -182,6 +214,15 @@ private fun PartyCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        // 미납이면 정산 요청 메시지 공유 버튼
+                        if (!paid) {
+                            TextButton(
+                                onClick = { onRequestClick(index) },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) { Text("요청 보내기", style = MaterialTheme.typography.labelMedium) }
+                            Spacer(Modifier.width(4.dp))
+                        }
                         Text(
                             if (paid) "납부 완료" else "미납",
                             color = if (paid) PaidGreen else UnpaidOrange,
