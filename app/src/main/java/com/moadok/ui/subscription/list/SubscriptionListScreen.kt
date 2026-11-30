@@ -88,7 +88,8 @@ fun SubscriptionListScreen(appContainer: AppContainer, onItemClick: (String) -> 
                 onClick = onAddClick,
                 containerColor = Brand,
                 contentColor = Color.White,
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(20.dp),
+                elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
             ) { Icon(Icons.Filled.Add, contentDescription = "구독 추가", modifier = Modifier.size(28.dp)) }
         }
     ) { padding ->

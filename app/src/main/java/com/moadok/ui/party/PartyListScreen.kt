@@ -45,7 +45,10 @@ fun PartyListScreen(
     Scaffold(
         topBar = { TopAppBar(title = { Text("파티") }) },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) { Icon(Icons.Default.Add, contentDescription = "파티 만들기") }
+            FloatingActionButton(
+                onClick = onAdd,
+                elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+            ) { Icon(Icons.Default.Add, contentDescription = "파티 만들기") }
         }
     ) { padding ->
         if (parties.isEmpty()) {
