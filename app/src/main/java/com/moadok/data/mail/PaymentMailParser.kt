@@ -36,15 +36,10 @@ class PaymentMailParser(private val reader: MailBodyReader) {
         )
     }
 
-    // 3주차: 2개만 활성화 (실제 샘플 확보된 서비스로 교체), 4주차: 5개 전부
     private val templates: Map<SupportedService, Template> = mapOf(
-        SupportedService.NETFLIX to common,
         SupportedService.CLAUDE to common,
         SupportedService.TVING to common,
-        SupportedService.GOOGLE_PLAY to googlePlay,
-        // SupportedService.YOUTUBE_PREMIUM to common,
-        // SupportedService.DISNEY_PLUS to common,
-        // SupportedService.GOOGLE_AI to common,
+        SupportedService.GOOGLE_PLAY to googlePlay,   // Alight Motion
     )
 
     suspend fun parse(mails: List<PaymentMail>): List<ParsedPayment> =

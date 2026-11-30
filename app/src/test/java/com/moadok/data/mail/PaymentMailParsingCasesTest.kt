@@ -256,8 +256,8 @@ class PaymentMailParsingCasesTest {
 
     @Test
     fun 검색_쿼리_형식() {
-        val q = SupportedService.NETFLIX.buildQuery("2025/11/28")
-        assertEquals("""from:(netflix.com) subject:("결제" OR "영수증" OR "receipt" OR "payment") after:2025/11/28""", q)
+        val q = SupportedService.TVING.buildQuery("2025/11/28")
+        assertEquals("""from:(tving.com) subject:("정기결제") after:2025/11/28""", q)
     }
 
     @Test
